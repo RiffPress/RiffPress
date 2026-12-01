@@ -31,6 +31,58 @@ test( 'every plugin in release-please-config.json ships a zip, and a release job
 	assert.strictEqual( packages( config ).find( ( p ) => p.component === 'wp-api-coverage' ).zip, null );
 } );
 
+// release-please-config.json is the one list of the plugins. Each of these writes the list out
+// again, as a workflow's matrix or a shell's case can't read JSON, so each is held to it here.
+test( 'every list of the plugins names the plugins in release-please-config.json, and each has its folder', () => {
+	const plugins = packages( config )
+		.filter( ( p ) => p.zip )
+		.map( ( p ) => p.component )
+		.sort();
+	const folders = fs
+		.readdirSync( path.join( root, 'plugins' ), { withFileTypes: true } )
+		.filter( ( d ) => d.isDirectory() )
+		.map( ( d ) => d.name )
+		.sort();
+	assert.deepStrictEqual( folders, plugins, 'plugins/ and release-please-config.json' );
+
+	const read = ( file ) => fs.readFileSync( path.join( root, file ), 'utf8' );
+	const words = ( text ) => text.split( /[\s,|]+/ ).filter( Boolean ).sort();
+	const one = ( text, pattern, what ) => {
+		const found = text.match( pattern );
+		assert.ok( found, `${ what } is where this test looks for it` );
+		return found[ 1 ];
+	};
+
+	const check = read( '.github/workflows/plugin-check.yml' );
+	assert.deepStrictEqual( words( one( check, /^\s*plugin: \[(.*)\]$/m, 'the matrix' ) ), plugins, 'plugin-check.yml, the matrix' );
+	assert.deepStrictEqual( words( one( check, /^\s*for p in (.*); do$/m, 'the build loop' ) ), plugins, 'plugin-check.yml, the build loop' );
+	assert.deepStrictEqual( words( one( check, /wp plugin activate (.*)$/m, 'the activation' ) ), plugins, 'plugin-check.yml, the activation' );
+	assert.deepStrictEqual(
+		[ ...one( check, /"plugins": \[(.*?)\]/, 'the wp-env config' ).matchAll( /"\.\/build\/([a-z0-9-]+)"/g ) ].map( ( m ) => m[ 1 ] ).sort(),
+		plugins,
+		'plugin-check.yml, the wp-env config'
+	);
+
+	const local = ( list ) =>
+		list
+			.map( ( p ) => p.match( /^\.\/plugins\/([a-z0-9-]+)$/ ) )
+			.filter( Boolean )
+			.map( ( m ) => m[ 1 ] )
+			.sort();
+	const env = JSON.parse( read( '.wp-env.json' ) );
+	assert.deepStrictEqual( local( env.plugins ), plugins, '.wp-env.json, the development site' );
+	assert.deepStrictEqual( local( env.env.tests.plugins ), plugins, '.wp-env.json, the tests site' );
+
+	const others = packages( config )
+		.filter( ( p ) => ! p.zip )
+		.map( ( p ) => p.component );
+	assert.deepStrictEqual(
+		words( one( read( 'scripts/sync-versions.sh' ), /^\s*all \| (.*)\) ;;$/m, 'the case' ) ),
+		[ ...plugins, ...others ].sort(),
+		'scripts/sync-versions.sh'
+	);
+} );
+
 test( 'matching version strings pass', () => {
 	assert.deepStrictEqual( versionProblems( '1.9.0', main( '1.9.0' ), readme( '1.9.0' ) ), [] );
 } );

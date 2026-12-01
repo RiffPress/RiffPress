@@ -15,8 +15,13 @@
 const fs = require( 'node:fs' );
 const path = require( 'node:path' );
 
+const { packages } = require( './release-check.js' );
+
 const ROOT = path.resolve( __dirname, '..', '..' );
-const PLUGINS = [ 'riff', 'riff-lyrics', 'riff-sign-in', 'riff-sing', 'riff-chords', 'riff-chimera' ];
+// The plugins release-please releases, the one list of them (release-please-config.json).
+const PLUGINS = packages( JSON.parse( fs.readFileSync( path.join( ROOT, 'release-please-config.json' ), 'utf8' ) ) )
+	.filter( ( pkg ) => pkg.zip )
+	.map( ( pkg ) => pkg.component );
 // How many releases the readme keeps; the rest are on GitHub.
 const KEEP = 5;
 const FOOTER =
