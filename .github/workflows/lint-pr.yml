@@ -1,7 +1,7 @@
 name: Lint Pull Request
 
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers] read-only, never checks out pull request code
+  pull_request:
     types:
       - opened
       - edited
@@ -18,12 +18,8 @@ jobs:
     name: Validate pull request title
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    # The action reports its result as a commit status, which needs
-    # `statuses: write`; without it the action fails with "Resource not
-    # accessible by integration" even for a valid title.
     permissions:
       pull-requests: read
-      statuses: write
     steps:
       - uses: amannn/action-semantic-pull-request@c5e23b7e584519ee15caa684cf60d056aa9f035f # v6.1.3
         env:
