@@ -1,5 +1,14 @@
 # Changelog
 
+## [6.21.1](https://github.com/RiffPress/RiffPress/compare/riff-v6.21.0...riff-v6.21.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **player:** the drawn sleeve and the label's colour read a cover from a bucket that sends no Vary: Origin, where Chromium kept the page's own copy without its CORS header ([#1150](https://github.com/RiffPress/RiffPress/issues/1150)) ([3314264](https://github.com/RiffPress/RiffPress/commit/33142644786466d973f4d82ddc493e879fdf7ef9))
+* **player:** the player plays where storage is blocked, and every storage call goes through read(), write() and drop() ([#1171](https://github.com/RiffPress/RiffPress/issues/1171)) ([f5acc9a](https://github.com/RiffPress/RiffPress/commit/f5acc9a701816aa6e8751ba91f05cc77a199d819))
+* **player:** the volume slider and the mute button follow the element when something else changes it ([#1178](https://github.com/RiffPress/RiffPress/issues/1178)) ([1422290](https://github.com/RiffPress/RiffPress/commit/1422290965d5bafd869d198085092b3e975c87b8))
+
 ## [6.21.0](https://github.com/RiffPress/RiffPress/compare/riff-v6.20.2...riff-v6.21.0) (2026-11-15)
 
 
