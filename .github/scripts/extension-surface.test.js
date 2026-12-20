@@ -9,6 +9,7 @@ const assert = require( 'node:assert/strict' );
 const fs = require( 'node:fs' );
 const path = require( 'node:path' );
 const { test } = require( 'node:test' );
+const { packages } = require( './release-check.js' );
 
 const ROOT = path.resolve( __dirname, '..', '..' );
 const read = ( file ) => fs.readFileSync( file, 'utf8' );
@@ -108,7 +109,10 @@ const newer = ( a, b ) => {
 	}
 	return false;
 };
-for ( const slug of [ 'riff-lyrics', 'riff-sign-in', 'riff-sing', 'riff-chords', 'riff-chimera' ] ) {
+const EXTENSIONS = packages( JSON.parse( read( path.join( ROOT, 'release-please-config.json' ) ) ) )
+	.filter( ( p ) => p.zip && p.component !== 'riff' )
+	.map( ( p ) => p.component );
+for ( const slug of EXTENSIONS ) {
 	test( `${ slug }'s Requires Riff covers every Riff hook and API it uses`, () => {
 		const dir = path.join( ROOT, 'plugins', slug );
 		const header = read( path.join( dir, `${ slug }.php` ) ).match( /^ \* Requires Riff: *(\S+)/m );

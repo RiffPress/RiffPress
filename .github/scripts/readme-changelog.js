@@ -10,13 +10,18 @@
  *
  * --check fails when a readme.txt's changelog is not what CHANGELOG.md says.
  *
- * Usage: node .github/scripts/readme-changelog.js [--check] [riff|riff-lyrics|riff-sign-in|riff-sing|riff-chords|riff-chimera ...]
+ * Usage: node .github/scripts/readme-changelog.js [--check] [plugin ...], each a plugin in release-please-config.json
  */
 const fs = require( 'node:fs' );
 const path = require( 'node:path' );
 
+const { packages } = require( './release-check.js' );
+
 const ROOT = path.resolve( __dirname, '..', '..' );
-const PLUGINS = [ 'riff', 'riff-lyrics', 'riff-sign-in', 'riff-sing', 'riff-chords', 'riff-chimera' ];
+// The plugins release-please releases, the one list of them (release-please-config.json).
+const PLUGINS = packages( JSON.parse( fs.readFileSync( path.join( ROOT, 'release-please-config.json' ), 'utf8' ) ) )
+	.filter( ( pkg ) => pkg.zip )
+	.map( ( pkg ) => pkg.component );
 // How many releases the readme keeps; the rest are on GitHub.
 const KEEP = 5;
 const FOOTER =
