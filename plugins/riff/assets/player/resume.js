@@ -6,7 +6,7 @@
  * track plays, the queue only when it changes. A queue longer than WINDOW keeps the tracks
  * around the one playing, in play order, so a playlist of thousands neither fills the tab's
  * storage nor is written out again every time. */
-import { parse, read, write } from 'riff-player/helpers';
+import { drop, parse, read, write } from 'riff-player/helpers';
 
 const WINDOW = 500;
 // Tracks kept before the one playing, of a queue cut to the window.
@@ -78,10 +78,8 @@ export function resume( P ) {
 		kept.queue = null;
 	}
 	function forget() {
-		try {
-			sessionStorage.removeItem( P.STATE );
-			sessionStorage.removeItem( P.QUEUE );
-		} catch {}
+		drop( sessionStorage, P.STATE );
+		drop( sessionStorage, P.QUEUE );
 		kept = { queue: null, order: '', from: 0, length: 0 };
 	}
 	window.addEventListener( 'pagehide', save );

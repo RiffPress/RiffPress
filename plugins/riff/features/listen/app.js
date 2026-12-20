@@ -15,7 +15,7 @@
  * (ctx.show(), ctx.home()) and none has to be loaded before the rest. The modules are WordPress
  * script modules, registered by Player::enqueue() as this one's dependencies, so the page's import
  * map names them and a site's language pack reaches each one. No build step: these files ship. */
-import { parse } from 'riff-app/helpers';
+import { parse, read } from 'riff-app/helpers';
 import { addresses } from 'riff-app/addresses';
 import { fetching } from 'riff-app/fetch';
 import { cards } from 'riff-app/cards';
@@ -313,11 +313,9 @@ export function start( api ) {
 	if ( ctx.framed ) {
 		Object.assign( ctx, appFrame( ctx ) );
 	}
-	try {
-		if ( localStorage.getItem( 'riff-sidebar' ) === 'mini' ) {
-			ctx.sidebar( false, false );
-		}
-	} catch {}
+	if ( read( localStorage, 'riff-sidebar' ) === 'mini' ) {
+		ctx.sidebar( false, false );
+	}
 
 	window.addEventListener( 'popstate', () => {
 		const to = ctx.postOf( location.href );
