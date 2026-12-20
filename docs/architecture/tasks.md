@@ -22,6 +22,7 @@ These need a product decision, change public surface or stored data, or sit in f
 | The retired `riff:turntable` key is never removed from a browser that has it. | Deleting a listener's stored data, however stale, is a decision. |
 | Who is listening is polled twice, by the player (`together.js`) and by the Listen app (`app/together.js`). | One poll shared between a module of the player and one of the app changes the internal object the player hands the app; it needs a design. |
 | The history is kept in three stores and a cookie (`state.md`, Likes, history). | Stored data on the device and the server. |
+| Lyrics and chord charts have one editor, the Media Library field in wp-admin, so a site that keeps owners out of wp-admin, such as a hosted network, has none ([#969](https://github.com/RiffPress/RiffPress/issues/969)). | An owner-only editor in the Listen app is a new surface and public API: what it edits, who may, and through which REST route is a product decision. |
 
 ## Done
 
