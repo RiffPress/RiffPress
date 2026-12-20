@@ -274,7 +274,7 @@ test( 'the sweep deletes nothing when open pull requests cannot be listed', asyn
 
 test( 'the sweep takes down what no open pull request needs, the release pull request\'s included', async () => {
 	const { github, done } = octokit( {
-		pulls: [ { ...pr(), number: 7 }, { ...pr( { head: { sha: NEW, ref: preview.RELEASE_BRANCH } } ), number: 9 } ],
+		pulls: [ { ...pr(), number: 7 }, { ...pr( { head: { sha: NEW, ref: preview.RELEASE_BRANCH } } ), number: 9 }, { ...pr( { state: 'closed' } ), number: 212 } ],
 		refs: [ { ref: 'refs/heads/preview-pr-7' }, { ref: 'refs/heads/preview-pr-9' }, { ref: 'refs/heads/preview-pr-212' } ],
 	} );
 	const removed = [];
@@ -287,6 +287,30 @@ test( 'the sweep takes down what no open pull request needs, the release pull re
 	assert.deepEqual( done, [ [ 'deleteRef', 'heads/preview-pr-9' ], [ 'deleteRef', 'heads/preview-pr-212' ] ] );
 	assert.deepEqual( removed, [ 'riffpress-developer 19-2', 'build-on-riff 13-2' ] );
 	assert.ok( log.some( ( l ) => l === 'Deleted branch preview-pr-212' ) );
+} );
+
+test( 'the sweep says a closed pull request\'s preview was taken down, as no cleanup runs for a fork or Dependabot', async () => {
+	const body = preview.render( { kind: 'fresh', repo: REPO, pr: pr(), built: OLD, block: built() } );
+	const { github, done } = octokit( {
+		pulls: [ { ...pr( { state: 'closed', merged: true } ), number: 212 } ],
+		comments: [ { id: 4, user: BOT, body } ],
+		refs: [ { ref: 'refs/heads/preview-pr-212' } ],
+	} );
+	await preview.sweep( { github, repo, cf: { list: async () => [], remove: async () => {} }, log: () => {} } );
+	assert.deepEqual( done[ 0 ], [ 'deleteRef', 'heads/preview-pr-212' ] );
+	assert.equal( done[ 1 ][ 0 ], 'update' );
+	assert.equal( done[ 1 ][ 1 ], 4 );
+	assert.match( done[ 1 ][ 2 ], /was merged, so its preview has been taken down/ );
+	assert.doesNotMatch( done[ 1 ][ 2 ], /Standalone app/ );
+} );
+
+test( 'the sweep still takes everything down when a comment cannot be brought up to date, and then fails', async () => {
+	const { github, done } = octokit( { refs: [ { ref: 'refs/heads/preview-pr-212' } ] } );
+	await assert.rejects(
+		preview.sweep( { github, repo, cf: { list: async () => [], remove: async () => {} }, log: () => {} } ),
+		/comments on #212 were not brought up to date/
+	);
+	assert.deepEqual( done, [ [ 'deleteRef', 'heads/preview-pr-212' ] ] );
 } );
 
 test( 'taking a pull request down deletes its branch and only its own deployments', async () => {
