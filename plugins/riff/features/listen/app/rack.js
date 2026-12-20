@@ -140,14 +140,14 @@ export function rack( ctx ) {
 				b.innerHTML = icon;
 				b.addEventListener( 'click', () => {
 					const on = kind === 'shelf';
-					write( localStorage, KEY, on ? 'on' : 'off' );
+					write( 'local', KEY, on ? 'on' : 'off' );
 					set( grid, on );
 				} );
 				group.append( b );
 			}
 			heading.after( group );
 		}
-		set( grid, read( localStorage, KEY ) === 'on' );
+		set( grid, read( 'local', KEY ) === 'on' );
 	}
 
 	// ---- The cover carried into the album's page. Pressing a card names its cover; the swap names

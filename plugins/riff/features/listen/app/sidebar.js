@@ -2,6 +2,8 @@
  * remembers. And the sidebar library's chips: which rows show, kept while the sidebar is drawn
  * again. And the player's dock at its foot, on the rail. */
 
+import { write } from 'riff-app/helpers';
+
 // The sidebar's toggle in the frame: a library (two books and a leaning third), and the
 // panel with an arrow to close it or to open it.
 const PANEL =
@@ -71,9 +73,7 @@ export function sidebarPanel( ctx ) {
 			toggle.title = label;
 		}
 		if ( remember ) {
-			try {
-				localStorage.setItem( 'riff-sidebar', open ? 'full' : 'mini' );
-			} catch {}
+			write( 'local', 'riff-sidebar', open ? 'full' : 'mini' );
 		}
 	}
 

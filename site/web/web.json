@@ -543,11 +543,11 @@
 		"where": [
 			{
 				"file": "plugins/riff/assets/player/resume.js",
-				"code": "const saved = parse( read( sessionStorage, P.STATE ) );"
+				"code": "const saved = parse( read( 'session', P.STATE ) );"
 			},
 			{
 				"file": "plugins/riff/assets/player/seek.js",
-				"code": "write( localStorage, P.VOLUME, String( audio.volume ) );"
+				"code": "write( 'local', P.VOLUME, String( audio.volume ) );"
 			}
 		]
 	},

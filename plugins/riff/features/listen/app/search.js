@@ -4,7 +4,7 @@
  * combobox: arrow keys move through the list, Enter opens or plays the one chosen, or with nothing
  * chosen loads the full results page as before. Each answer is numbered, so a slow one can never
  * replace a newer one. */
-import { esc, fmt } from 'riff-app/helpers';
+import { esc, fmt, parse, read, write } from 'riff-app/helpers';
 
 export function search( ctx ) {
 	const { api, app, nav, tracksRest, browse, __, _n } = ctx;
@@ -27,31 +27,26 @@ export function search( ctx ) {
 
 	const SEARCHES = 'riff-searches';
 	const recentSearches = () => {
-		try {
-			const list = JSON.parse( localStorage.getItem( SEARCHES ) || '[]' );
-			return Array.isArray( list )
-				? list.filter( ( q ) => typeof q === 'string' )
-				: [];
-		} catch {
-			return [];
-		}
+		const list = parse( read( 'local', SEARCHES ) );
+		return Array.isArray( list )
+			? list.filter( ( q ) => typeof q === 'string' )
+			: [];
 	};
 	const rememberSearch = ( q ) => {
 		const words = q.trim();
 		if ( ! words ) {
 			return;
 		}
-		try {
-			localStorage.setItem(
-				SEARCHES,
-				JSON.stringify(
-					[
-						words,
-						...recentSearches().filter( ( x ) => x !== words ),
-					].slice( 0, 6 )
-				)
-			);
-		} catch {}
+		write(
+			'local',
+			SEARCHES,
+			JSON.stringify(
+				[
+					words,
+					...recentSearches().filter( ( x ) => x !== words ),
+				].slice( 0, 6 )
+			)
+		);
 	};
 	// A route beside /tracks: /albums or /artists, with its arguments, pretty permalinks or not.
 	const catalog = ( name, params ) => {

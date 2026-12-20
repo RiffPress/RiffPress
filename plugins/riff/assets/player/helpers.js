@@ -11,25 +11,33 @@ export function parse( json ) {
 	}
 }
 
+// The browser's storage, by name: 'local' or 'session'. It is looked up inside each helper's try,
+// as even reaching it throws where a site's policy blocks storage (cookies blocked, or a sandboxed
+// frame), and this is the one file that names it.
+const storage = ( store ) => ( store === 'session' ? window.sessionStorage : window.localStorage );
+
 export function read( store, key ) {
 	try {
-		return store.getItem( key );
+		return storage( store ).getItem( key );
 	} catch {
 		return null;
 	}
 }
 
+// Whether the value was kept.
 export function write( store, key, value ) {
 	try {
-		store.setItem( key, value );
+		storage( store ).setItem( key, value );
+		return true;
 	} catch {
 		// Private mode or a full quota: the player works without remembering.
+		return false;
 	}
 }
 
 export function drop( store, key ) {
 	try {
-		store.removeItem( key );
+		storage( store ).removeItem( key );
 	} catch {}
 }
 
@@ -40,10 +48,10 @@ const PASS = 'riff-pass';
 export function pass() {
 	const given = new URLSearchParams( location.search ).get( PASS );
 	if ( given ) {
-		write( sessionStorage, PASS, given );
+		write( 'session', PASS, given );
 		return given;
 	}
-	return read( sessionStorage, PASS ) || '';
+	return read( 'session', PASS ) || '';
 }
 export function passHeader() {
 	const p = pass();

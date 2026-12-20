@@ -13,7 +13,7 @@ export function controls( P ) {
 	const { root, $ } = P;
 
 	P.shortcutsOn = P.data.shortcuts === true;
-	P.captionsOn = read( localStorage, P.CAPTIONS ) === 'on';
+	P.captionsOn = read( 'local', P.CAPTIONS ) === 'on';
 	root.addEventListener( 'click', ( e ) => {
 		const mode = e.target.closest( '[data-riff-mode]' );
 		if ( mode ) {
@@ -54,7 +54,7 @@ export function controls( P ) {
 			P.dismiss();
 		} else if ( action === 'captions' ) {
 			P.captionsOn = ! P.captionsOn;
-			write( localStorage, P.CAPTIONS, P.captionsOn ? 'on' : 'off' );
+			write( 'local', P.CAPTIONS, P.captionsOn ? 'on' : 'off' );
 			P.paintCaptions();
 			P.toast(
 				P.captionsOn

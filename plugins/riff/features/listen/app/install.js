@@ -2,6 +2,8 @@
  * (Safari), and nothing where it cannot install (Firefox) or already has. The card waits for a
  * listener's second visit, and stays away once dismissed. */
 
+import { read, write } from 'riff-app/helpers';
+
 export function installOffer( ctx ) {
 	const { nav } = ctx;
 	let installPrompt = null;
@@ -25,22 +27,16 @@ export function installOffer( ctx ) {
 		return '';
 	};
 	const stored = ( key, value ) => {
-		try {
-			if ( value !== undefined ) {
-				window.localStorage.setItem( key, value );
-			}
-			return window.localStorage.getItem( key );
-		} catch {
-			return null;
+		if ( value !== undefined ) {
+			write( 'local', key, value );
 		}
+		return read( 'local', key );
 	};
 	let visits = Number( stored( 'riff-visits' ) ) || 0;
-	try {
-		if ( ! window.sessionStorage.getItem( 'riff-visit' ) ) {
-			window.sessionStorage.setItem( 'riff-visit', '1' );
-			visits = Number( stored( 'riff-visits', String( visits + 1 ) ) );
-		}
-	} catch {}
+	// A visit counts once its mark is kept, so a tab that cannot keep one never counts each page as a visit.
+	if ( ! read( 'session', 'riff-visit' ) && write( 'session', 'riff-visit', '1' ) ) {
+		visits = Number( stored( 'riff-visits', String( visits + 1 ) ) );
+	}
 	function installShow() {
 		const offer = nav?.querySelector( '[data-riff-install]' );
 		if ( ! offer ) {

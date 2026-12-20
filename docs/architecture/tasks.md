@@ -6,13 +6,10 @@ The pool of governance work. Each task names what has more than one owner or imp
 
 | # | Task | Where | Check that holds it |
 | --- | --- | --- | --- |
-| 1 | Browser storage is read and written only through `read()`, `write()` and `drop()` in `riff/assets/player/helpers.js`. Five places call `localStorage` and `sessionStorage` themselves, each with its own `try`. | `riff/features/listen/app.js`, `app/install.js`, `app/sidebar.js`, `app/search.js`, `riff/assets/player/resume.js` | ESLint, `no-restricted-syntax` |
-| 2 | The Listen app's `esc()` and `fmt()` are the player's. The app keeps weaker copies of both: its `esc()` leaves `'` alone and its `fmt()` fills one value. | `riff/features/listen/app/helpers.js` | ESLint, with task 1 |
-| 3 | `state.md` says what the code does. Its wake lock entry describes a bug already fixed. | `docs/state.md` | none yet; see task 6 |
 | 4 | The volume slider and the mute button follow the element. Nothing listens for `volumechange`, so a change made elsewhere leaves them behind (`state.md`, Volume and mute). | `riff/assets/player/seek.js` | a Playwright test |
 | 5 | The likes have one owner. `P.likes` and its index `likeSet` are two values, and every writer of the first must remember to rebuild the second (`state.md`, Likes). | `riff/assets/player/account.js` | the index is derived inside one setter |
 | 6 | Every browser storage key the code uses is in `state.md`'s table, and every key there is used. | `docs/state.md`, a new `.github/scripts` test | the test |
-| 8 | `riff-sing/assets/melody.js` and `riff-chimera/assets/melody.js` are the same file twice. Each plugin ships alone and may import nothing of another's, so the copy is deliberate; nothing keeps the two the same. | `.github/scripts` | a test that they match |
+| 9 | "Is a picture playing" has one answer, `P.isVideo()`. `playback.js` keeps a copy of the rule as `isVideoMode()`. | `riff/assets/player/playback.js` | the copy is deleted; `state.md` names `isVideo()` as the one answer |
 
 ## Pending a decision
 
@@ -20,7 +17,6 @@ These need a product decision, change public surface or stored data, or sit in f
 
 | Task | Why it waits |
 | --- | --- |
-| `window.riff.playing()` and the painted `data-playing` disagree while the needle is cued ([#977](https://github.com/RiffPress/RiffPress/issues/977)). | `riff.playing()` is public surface that Riff Together, Riff Sing and Riff Chords read; which answer is right is a product decision. |
 | Now Playing's open, sliding and closed states are three DOM flags that seven modules combine (`state.md`, Now Playing open). | The owner is `now-playing.js`, which `fix/pitch-fader-steps` is changing and `refactor/turntable-modules` set out to split. |
 | The turntable's state is attributes on `#riff`, read by the stylesheet, the state machine and `deck-gl.js` at once (`state.md`, The turntable). | The same files, and the attributes are a contract with the stylesheet. |
 | Browser storage keys use two prefixes, `riff:` and `riff-`, and carry no version. | Renaming one loses what every listener's browser has kept, unless each is migrated. |
@@ -30,4 +26,19 @@ These need a product decision, change public surface or stored data, or sit in f
 
 ## Done
 
-See [progress.md](progress.md).
+[progress.md](progress.md) says how each was checked.
+
+| # | Task | Decision |
+| --- | --- | --- |
+| 1 | Browser storage is read and written only through the player's helpers. | [2](decisions/0002-storage-through-the-helpers.md) |
+| 2 | The Listen app's `esc()` and `fmt()` are the player's. | [2](decisions/0002-storage-through-the-helpers.md) |
+| 3 | `state.md` says what the code does. | none: a correction, in [progress.md](progress.md), round 3 |
+| 7 | The list of plugins has one source. | [1](decisions/0001-one-list-of-the-plugins.md) |
+
+## Looked at, and already held
+
+| What | What holds it |
+| --- | --- |
+| `riff-sing/assets/melody.js` and `midi.js` are copied into `riff-chimera/assets/`, as each plugin ships alone. | `.github/scripts/riff-chimera.test.js` fails when a copy differs. |
+| The pre-commit hook and CI's docs job run the same checks. | `.github/scripts/pre-commit.test.js`. |
+| Option and meta writes use plugin-owned prefixes or explicitly declared shared keys. | `.github/scripts/isolation.js`. |
