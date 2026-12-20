@@ -41,4 +41,4 @@ These need a product decision, change public surface or stored data, or sit in f
 | --- | --- |
 | `riff-sing/assets/melody.js` and `midi.js` are copied into `riff-chimera/assets/`, as each plugin ships alone. | `.github/scripts/riff-chimera.test.js` fails when a copy differs. |
 | The pre-commit hook and CI's docs job run the same checks. | `.github/scripts/pre-commit.test.js`. |
-| Each option and meta key is written in one class, under a prefix its plugin owns. | `.github/scripts/isolation.js`. |
+| Option and meta writes use plugin-owned prefixes or explicitly declared shared keys. | `.github/scripts/isolation.js`. |
