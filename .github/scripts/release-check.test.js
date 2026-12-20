@@ -32,7 +32,8 @@ test( 'every plugin in release-please-config.json ships a zip, and a release job
 } );
 
 // release-please-config.json is the one list of the plugins. Each of these writes the list out
-// again, as a workflow's matrix or a shell's case can't read JSON, so each is held to it here.
+// again, as a workflow's matrix, a shell's case or phpunit's config can't read JSON, so each is
+// held to it here.
 test( 'every list of the plugins names the plugins in release-please-config.json, and each has its folder', () => {
 	const plugins = packages( config )
 		.filter( ( p ) => p.zip )
@@ -80,6 +81,19 @@ test( 'every list of the plugins names the plugins in release-please-config.json
 		words( one( read( 'scripts/sync-versions.sh' ), /^\s*all \| (.*)\) ;;$/m, 'the case' ) ),
 		[ ...plugins, ...others ].sort(),
 		'scripts/sync-versions.sh'
+	);
+
+	assert.deepStrictEqual(
+		[ ...read( 'phpunit.xml.dist' ).matchAll( /<directory[^>]*>\.\/plugins\/([a-z0-9-]+)\/tests\/php</g ) ].map( ( m ) => m[ 1 ] ).sort(),
+		plugins,
+		'phpunit.xml.dist, the test suite'
+	);
+	assert.deepStrictEqual(
+		[ ...one( read( 'plugins/riff/tests/e2e/app/permissions.spec.js' ), /^const extensions = \[(.*)\];$/m, 'the extensions' ).matchAll( /'([a-z0-9-]+)'/g ) ]
+			.map( ( m ) => m[ 1 ] )
+			.sort(),
+		plugins.filter( ( p ) => p !== 'riff' ),
+		'permissions.spec.js, the extensions'
 	);
 } );
 

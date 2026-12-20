@@ -12,7 +12,6 @@ The pool of governance work. Each task names what has more than one owner or imp
 | 4 | The volume slider and the mute button follow the element. Nothing listens for `volumechange`, so a change made elsewhere leaves them behind (`state.md`, Volume and mute). | `riff/assets/player/seek.js` | a Playwright test |
 | 5 | The likes have one owner. `P.likes` and its index `likeSet` are two values, and every writer of the first must remember to rebuild the second (`state.md`, Likes). | `riff/assets/player/account.js` | the index is derived inside one setter |
 | 6 | Every browser storage key the code uses is in `state.md`'s table, and every key there is used. | `docs/state.md`, a new `.github/scripts` test | the test |
-| 7 | The list of plugins has one source. It is written out in `readme-changelog.js`, `plugin-check.yml`, `sync-versions.sh`, `.wp-env.json` and `release-please-config.json`. | `.github/scripts`, `.github/workflows` | a test that each list is the folders under `plugins/` |
 | 8 | `riff-sing/assets/melody.js` and `riff-chimera/assets/melody.js` are the same file twice. Each plugin ships alone and may import nothing of another's, so the copy is deliberate; nothing keeps the two the same. | `.github/scripts` | a test that they match |
 
 ## Pending a decision

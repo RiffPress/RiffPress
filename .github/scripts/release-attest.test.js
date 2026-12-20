@@ -10,8 +10,12 @@ const fs = require( 'node:fs' );
 const os = require( 'node:os' );
 const path = require( 'node:path' );
 const { jobs, problems, check } = require( './release-attest.js' );
+const { packages } = require( './release-check.js' );
 
 const root = path.join( __dirname, '..', '..' );
+const zips = packages( JSON.parse( fs.readFileSync( path.join( root, 'release-please-config.json' ), 'utf8' ) ) )
+	.filter( ( p ) => p.zip )
+	.map( ( p ) => p.component );
 const SHA = '4d101475d8b20a2381f78447822ac1eab6504dd8';
 
 const workflow = ( steps, perms = '      id-token: write\n      attestations: write\n' ) =>
@@ -28,7 +32,7 @@ test( 'every workflow attests each zip it releases', () => {
 
 test( 'the release workflow attests riff.zip and each extension', () => {
 	const text = fs.readFileSync( path.join( root, '.github/workflows/release-please.yml' ), 'utf8' );
-	for ( const name of [ 'riff', 'riff-lyrics', 'riff-chords', 'riff-sign-in', 'riff-sing', 'riff-chimera' ] ) {
+	for ( const name of zips ) {
 		assert.match( text, new RegExp( `subject-path: build/${ name }\\.zip\\n` ), name );
 		assert.match( text, new RegExp( `build-zip\\.sh ${ name }\\n` ), `${ name } is built by build-zip.sh` );
 	}

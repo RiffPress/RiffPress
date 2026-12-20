@@ -11,6 +11,6 @@ Taken on `main` at `33142644`, before any change, in a worktree with a site of i
 
 ## Round 1: one list of the plugins
 
-[Decision 1](decisions/0001-one-list-of-the-plugins.md). `readme-changelog.js` reads the plugins from `release-please-config.json`, and a test in `release-check.test.js` holds `plugins/`, `plugin-check.yml`, `.wp-env.json` and `sync-versions.sh` to it.
+[Decision 1](decisions/0001-one-list-of-the-plugins.md), task 7. `readme-changelog.js`, `release-attest.test.js` and `extension-surface.test.js` read the plugins from `release-please-config.json`, and a test in `release-check.test.js` holds `plugins/`, `plugin-check.yml`, `.wp-env.json`, `sync-versions.sh`, `phpunit.xml.dist` and `permissions.spec.js` to it.
 
-Checked: the workflow scripts' tests pass; `docs:changelog:check` reports the same six plugins as before; with one plugin taken out of `plugin-check.yml`'s matrix the new test fails, naming the matrix.
+Checked: the workflow scripts' tests pass; `docs:changelog:check` reports the same six plugins as before; with one plugin taken out of each copy in turn, the new test fails, naming that copy.
