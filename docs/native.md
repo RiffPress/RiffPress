@@ -82,9 +82,3 @@ Core can change these without notice. Each has no public equivalent yet; the API
 | --- | --- | --- | --- |
 | `_wp_render_title_tag`, `_block_template_render_title_tag` and `_block_template_viewport_meta_tag`, unhooked from `wp_head` | `Standalone::template()` | Standalone mode's document prints its own title and viewport, and a second viewport later in the head would drop `viewport-fit=cover`. Core has no public way to stop printing either tag; its filters change the title's text, not whether the tag is printed. | [Core #59510](https://core.trac.wordpress.org/ticket/59510) proposes a filter for the viewport tag; [#61900](https://core.trac.wordpress.org/ticket/61900) asked for the title and was pointed at `pre_get_document_title` |
 | `__experimentalBorder`, `__experimentalSkipSerialization`, `__experimentalFontFamily`, `__experimentalLetterSpacing` and `__experimentalDefaultControls` in the Listen block's `block.json` | `features/listen/block/block.json` | The block's border and font controls, and its colours and font family applied to the views inside it rather than to the wrapper. WordPress 7.1 has no stable key for any of them; switch when it does. | [Core #61728](https://core.trac.wordpress.org/ticket/61728), closed after Gutenberg reverted the stable keys; [Gutenberg #63001](https://github.com/WordPress/gutenberg/issues/63001) and [#64312](https://github.com/WordPress/gutenberg/issues/64312) are open |
-
-## Development tooling
-
-| Gap | What Riff adds | Upstream | Status |
-| --- | --- | --- | --- |
-| `@wordpress/env` 11.17 breaks with simple-git 4, which Riff pins for its security fixes | `.github/scripts/patch-wp-env.js`, run on install | [Gutenberg #84137](https://github.com/WordPress/gutenberg/pull/84137) | Merged upstream; remove the patch once a released `@wordpress/env` includes it |
