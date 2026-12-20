@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
- * Opens one issue a week listing the commits to WordPress core and Gutenberg that touched the media
- * code Riff relies on, so a change is looked at before it reaches a release, whether or not a test
- * breaks. Nothing is opened in a week with no such commits.
+ * Lists, once a week, the commits to WordPress core and Gutenberg that touched the media code Riff
+ * relies on, so a change is looked at before it reaches a release, whether or not a test breaks.
+ * While a core-watch issue is open, the week's list is a comment on it, so a backlog is one issue
+ * that grows, not one more each week; with none open, it opens one. Commits that only publish a
+ * release or update a changelog are left out, and a week with nothing else says nothing.
  *
  * Usage: node .github/scripts/core-watch.js [--since=<ISO date>] [--dry-run]
  * Defaults to the last 7 days. Needs GH_TOKEN; opening the issue also needs GITHUB_REPOSITORY.
@@ -34,8 +36,13 @@ const WATCH = {
 	],
 };
 
+// A commit whose first line says it only publishes packages or updates changelogs: nothing in it
+// changes what Riff reads.
+const NOISE = /^(chore\(release\): publish|Update changelog files)\b/;
+
 /**
- * Commits by repository, each listed once with every watched path it touched.
+ * Commits by repository, each listed once with every watched path it touched, release and
+ * changelog commits left out.
  *
  * @param {Array<{repo: string, path: string, commits: Array}>} found What each path query returned.
  * @return {Map<string, Array<{sha: string, message: string, url: string, paths: string[]}>>} By repository.
@@ -48,6 +55,9 @@ function summarize( found ) {
 		}
 		const seen = byRepo.get( repo );
 		for ( const c of commits ) {
+			if ( NOISE.test( String( c.commit?.message || '' ) ) ) {
+				continue;
+			}
 			if ( ! seen.has( c.sha ) ) {
 				seen.set( c.sha, {
 					sha: c.sha,
@@ -114,11 +124,27 @@ function main( argv ) {
 		return;
 	}
 	gh( [ 'label', 'create', LABEL, '--color', '0E8A16', '--description', 'Core and Gutenberg media changes to look at', '--force' ] );
-	gh( [ 'issue', 'create', '--title', `Core media changes since ${ since.slice( 0, 10 ) }`, '--label', LABEL, '--body-file', '-' ], body );
+	const open = JSON.parse( gh( [ 'issue', 'list', '--label', LABEL, '--state', 'open', '--json', 'number', '--limit', '1' ] ) );
+	const [ verb, ...args ] = where( open, since );
+	gh( [ 'issue', verb, ...args, '--body-file', '-' ], body );
+}
+
+/**
+ * Where the week's list goes: a comment on the open core-watch issue, or a new one.
+ *
+ * @param {Array<{number: number}>} open  The open core-watch issues, newest first.
+ * @param {string}                  since ISO date the window starts.
+ * @return {string[]} The gh issue subcommand and its arguments, before the body.
+ */
+function where( open, since ) {
+	if ( open.length && Number.isInteger( open[ 0 ].number ) ) {
+		return [ 'comment', String( open[ 0 ].number ) ];
+	}
+	return [ 'create', '--title', `Core media changes since ${ since.slice( 0, 10 ) }`, '--label', LABEL ];
 }
 
 if ( require.main === module ) {
 	main( process.argv.slice( 2 ) );
 }
 
-module.exports = { WATCH, summarize, issueBody };
+module.exports = { WATCH, summarize, issueBody, where };

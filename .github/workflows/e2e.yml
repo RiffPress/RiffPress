@@ -59,7 +59,8 @@ jobs:
 
       # Started here rather than by Playwright's webServer so a boot failure
       # lands in its own step instead of inside the test output.
-      - run: npm run env:start
+      # Up to three times: a start that fails on the runner's network passes when tried again.
+      - run: bash .github/scripts/wp-env-start.sh
       - run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

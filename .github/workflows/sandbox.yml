@@ -1,0 +1,35 @@
+name: Sandbox
+
+# The experimental extension sandbox (experiments/sandbox) keeps a lockfile of its own, which
+# Dependabot updates, and tests no other workflow runs. They run here on every change to it.
+on:
+  push:
+    branches: [main]
+    paths: ['experiments/sandbox/**', '.github/workflows/sandbox.yml']
+  pull_request:
+    paths: ['experiments/sandbox/**', '.github/workflows/sandbox.yml']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  test:
+    name: Sandbox tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: experiments/sandbox
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: experiments/sandbox/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
