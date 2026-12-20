@@ -6,7 +6,6 @@ The pool of governance work. Each task names what has more than one owner or imp
 
 | # | Task | Where | Check that holds it |
 | --- | --- | --- | --- |
-| 4 | The volume slider and the mute button follow the element. Nothing listens for `volumechange`, so a change made elsewhere leaves them behind (`state.md`, Volume and mute). | `riff/assets/player/seek.js` | a Playwright test |
 | 5 | The likes have one owner. `P.likes` and its index `likeSet` are two values, and every writer of the first must remember to rebuild the second (`state.md`, Likes). | `riff/assets/player/account.js` | the index is derived inside one setter |
 | 6 | Every browser storage key the code uses is in `state.md`'s table, and every key there is used. | `docs/state.md`, a new `.github/scripts` test | the test |
 | 9 | "Is a picture playing" has one answer, `P.isVideo()`. `playback.js` keeps a copy of the rule as `isVideoMode()`. | `riff/assets/player/playback.js` | the copy is deleted; `state.md` names `isVideo()` as the one answer |
@@ -33,6 +32,7 @@ These need a product decision, change public surface or stored data, or sit in f
 | 1 | Browser storage is read and written only through the player's helpers. | [2](decisions/0002-storage-through-the-helpers.md) |
 | 2 | The Listen app's `esc()` and `fmt()` are the player's. | [2](decisions/0002-storage-through-the-helpers.md) |
 | 3 | `state.md` says what the code does. | none: a correction, in [progress.md](progress.md), round 3 |
+| 4 | The volume slider and the mute button follow the element. | none: a fix, in [progress.md](progress.md), round 4 |
 | 7 | The list of plugins has one source. | [1](decisions/0001-one-list-of-the-plugins.md) |
 
 ## Looked at, and already held

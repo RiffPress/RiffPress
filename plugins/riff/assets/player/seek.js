@@ -108,17 +108,38 @@ export function seek( P ) {
 						volume.value
 					)
 		);
-	if ( Number.isFinite( stored ) && stored >= 0 && stored <= 1 ) {
-		audio.volume = video.volume = stored;
-		volume.value = String( Math.round( stored * 100 ) );
-	}
-	sayVolume();
-	fill();
-	volume.addEventListener( 'input', () => {
-		audio.volume = video.volume = Number( volume.value ) / 100;
-		write( 'local', P.VOLUME, String( audio.volume ) );
+	// What the slider and the mute button show, read from the element. Nothing else writes them.
+	const show = ( m ) => {
+		volume.value = String( Math.round( m.volume * 100 ) );
 		sayVolume();
 		fill();
+		mute?.setAttribute( 'aria-pressed', String( m.muted ) );
+	};
+	if ( Number.isFinite( stored ) && stored >= 0 && stored <= 1 ) {
+		audio.volume = video.volume = stored;
+	}
+	// The level kept, so a mute, which leaves the level as it is, writes nothing.
+	let saved = String( audio.volume );
+	// The element is the one owner of the level and the mute: the slider, the button, the system, a
+	// cast device or a script may change it, and each change comes back here. The other element is
+	// kept to it, so a picture plays as loud as the song did; setting a value it already has fires
+	// nothing, so the two don't answer each other. Only the level is saved: muting is for the page.
+	for ( const m of [ audio, video ] ) {
+		m.addEventListener( 'volumechange', () => {
+			const other = m === audio ? video : audio;
+			other.volume = m.volume;
+			other.muted = m.muted;
+			show( m );
+			const level = String( m.volume );
+			if ( level !== saved ) {
+				saved = level;
+				write( 'local', P.VOLUME, level );
+			}
+		} );
+	}
+	show( audio );
+	volume.addEventListener( 'input', () => {
+		audio.volume = video.volume = Number( volume.value ) / 100;
 	} );
 	// The slider shows a thumb while it is held, as the seek line does.
 	volume.addEventListener( 'pointerdown', () => volume.setAttribute( 'data-held', '' ) );
@@ -130,9 +151,7 @@ export function seek( P ) {
 	volume.addEventListener( 'blur', letGo );
 	// Muting keeps the level, so unmuting comes back to it.
 	mute?.addEventListener( 'click', () => {
-		const muted = ! audio.muted;
-		audio.muted = video.muted = muted;
-		mute.setAttribute( 'aria-pressed', String( muted ) );
+		audio.muted = video.muted = ! audio.muted;
 	} );
 	const probe = document.createElement( 'audio' );
 	probe.volume = 0.5;
