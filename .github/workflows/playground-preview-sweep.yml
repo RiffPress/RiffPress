@@ -2,8 +2,10 @@ name: Playground Preview Sweep
 
 # Deletes every preview-pr-N branch and every pr-N Cloudflare Pages preview deployment, on both
 # projects, whose pull request is not open, and the release pull request's, which never has a
-# preview. "Playground Preview Cleanup" does this as each pull request closes; this catches what a
-# publish finishing as the pull request closed, or a failed cleanup, left behind. Only refs named
+# preview. "Playground Preview Cleanup" does this as each of this repository's own pull requests
+# closes; this catches a fork's or Dependabot's, which Cleanup cannot reach, and what a publish
+# finishing as the pull request closed, or a failed cleanup, left behind. Each of those pull requests'
+# Preview comment then says its preview was taken down. Only refs named
 # preview-pr-N and deployments of branch pr-N are ever chosen, and everything is listed before
 # anything is deleted, so a listing that fails deletes nothing.
 
@@ -24,7 +26,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
-      pull-requests: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

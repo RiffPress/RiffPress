@@ -79,7 +79,7 @@ jobs:
       # GitHub holds that pull request's CI runs for approval; the sync-versions
       # job below approves them. A RELEASE_PLEASE_TOKEN secret (PAT or app
       # token) is honored if one is ever added.
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         id: release
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}

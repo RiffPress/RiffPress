@@ -487,7 +487,8 @@ async function sync( { github, repo, number, build = null, failed = null, log = 
 /**
  * Deletes every preview branch and every Cloudflare preview deployment whose pull request is not
  * open, or is the release pull request, which never has a preview. It lists everything before it
- * deletes anything, so a listing that fails deletes nothing.
+ * deletes anything, so a listing that fails deletes nothing. Then each of those pull requests'
+ * comments says its preview was taken down: no cleanup runs as a fork's or Dependabot's closes.
  *
  * @param {Object}                 w
  * @param {Object}                 w.github Octokit.
@@ -519,6 +520,19 @@ async function sweep( { github, repo, cf, log } ) {
 		log( `Deleted ${ d.project } deployment ${ d.id } (${ d.branch })` );
 	}
 	log( `Swept ${ dead.refs.length } branches and ${ dead.deployments.length } deployments.` );
+	const numbers = new Set( [ ...dead.refs.map( ( r ) => r.match( BRANCH ) ), ...dead.deployments.map( ( d ) => d.branch.match( ALIAS ) ) ].map( ( m ) => Number( m[ 1 ] ) ) );
+	const unsaid = [];
+	for ( const number of numbers ) {
+		try {
+			await sync( { github, repo, number, log } );
+		} catch ( e ) {
+			unsaid.push( number );
+			log( `#${ number }: the comment was not brought up to date (${ e.message })` );
+		}
+	}
+	if ( unsaid.length ) {
+		throw new Error( `Swept, but the comments on #${ unsaid.join( ', #' ) } were not brought up to date` );
+	}
 	return dead;
 }
 

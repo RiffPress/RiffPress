@@ -6,11 +6,14 @@ name: Dependabot Auto-merge
 # PHPCS, Playwright or Plugin Check stays open. Major bumps are left for a
 # person to look at.
 #
-# pull_request_target so the token can write, which is safe here because the
-# job never checks out or runs anything from the pull request.
+# pull_request, as GitHub's own Dependabot docs do: a pull request Dependabot
+# opens gets a read-only token, and the job's permissions below raise it.
+# (pull_request_target, which this used before, GitHub no longer starts in
+# public repositories by default.) The job never checks out or runs anything
+# from the pull request.
 
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers] no checkout, only reads metadata and enables auto-merge
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions: {}
