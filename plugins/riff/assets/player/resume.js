@@ -38,7 +38,7 @@ export function resume( P ) {
 		// Whether what is kept runs to the queue's end, where the rest of a long list follows on.
 		const end = from + saved.order.length >= P.order.length;
 		write(
-			sessionStorage,
+			'session',
 			P.QUEUE,
 			JSON.stringify( { ...saved, from, end } )
 		);
@@ -59,7 +59,7 @@ export function resume( P ) {
 		saveQueue();
 		const m = P.el();
 		write(
-			sessionStorage,
+			'session',
 			P.STATE,
 			JSON.stringify( {
 				pos: P.pos,
@@ -78,16 +78,16 @@ export function resume( P ) {
 		kept.queue = null;
 	}
 	function forget() {
-		drop( sessionStorage, P.STATE );
-		drop( sessionStorage, P.QUEUE );
+		drop( 'session', P.STATE );
+		drop( 'session', P.QUEUE );
 		kept = { queue: null, order: '', from: 0, length: 0 };
 	}
 	window.addEventListener( 'pagehide', save );
 
 	// The saved queue, loaded paused after a reload and playing after a link, or nothing to restore.
 	function restore() {
-		const saved = parse( read( sessionStorage, P.STATE ) );
-		const queue = parse( read( sessionStorage, P.QUEUE ) );
+		const saved = parse( read( 'session', P.STATE ) );
+		const queue = parse( read( 'session', P.QUEUE ) );
 		const pos = Number( saved?.pos ) - ( Number( queue?.from ) || 0 );
 		if (
 			! saved ||

@@ -28,13 +28,13 @@ export function installOffer( ctx ) {
 	};
 	const stored = ( key, value ) => {
 		if ( value !== undefined ) {
-			write( localStorage, key, value );
+			write( 'local', key, value );
 		}
-		return read( localStorage, key );
+		return read( 'local', key );
 	};
 	let visits = Number( stored( 'riff-visits' ) ) || 0;
-	if ( ! read( sessionStorage, 'riff-visit' ) ) {
-		write( sessionStorage, 'riff-visit', '1' );
+	// A visit counts once its mark is kept, so a tab that cannot keep one never counts each page as a visit.
+	if ( ! read( 'session', 'riff-visit' ) && write( 'session', 'riff-visit', '1' ) ) {
 		visits = Number( stored( 'riff-visits', String( visits + 1 ) ) );
 	}
 	function installShow() {

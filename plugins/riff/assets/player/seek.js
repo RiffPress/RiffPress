@@ -92,7 +92,7 @@ export function seek( P ) {
 	// The filled part of the slider's track, which a range input doesn't draw on its own.
 	const fill = () =>
 		volume.style.setProperty( '--riff-vol', String( Number( volume.value ) / 100 ) );
-	const kept = read( localStorage, P.VOLUME );
+	const kept = read( 'local', P.VOLUME );
 	const stored = kept === null ? NaN : Number( kept );
 	// Spoken as a percentage, and as Muted at nothing, rather than a bare number.
 	const sayVolume = () =>
@@ -116,7 +116,7 @@ export function seek( P ) {
 	fill();
 	volume.addEventListener( 'input', () => {
 		audio.volume = video.volume = Number( volume.value ) / 100;
-		write( localStorage, P.VOLUME, String( audio.volume ) );
+		write( 'local', P.VOLUME, String( audio.volume ) );
 		sayVolume();
 		fill();
 	} );

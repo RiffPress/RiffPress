@@ -65,19 +65,18 @@ module.exports = [
 	{
 		// Riff reads and writes the browser's storage through read(), write() and drop() in the
 		// player's helpers, which never throw: storage does in private mode, with a full quota, or
-		// where a site's policy blocks it, and a call of its own needs a try of its own. The store
-		// is still named, as their first argument. The extensions may import nothing of Riff's, so
-		// each keeps its own.
+		// where a site's policy blocks it, and merely reaching it throws there too. They take the
+		// store by name, 'local' or 'session', so no other file names it at all. The extensions may
+		// import nothing of Riff's, so each keeps its own.
 		files: [ 'plugins/riff/assets/**/*.js', 'plugins/riff/features/**/*.js' ],
 		ignores: [ 'plugins/riff/assets/player/helpers.js' ],
 		rules: {
 			'no-restricted-syntax': [
 				'error',
 				{
-					selector:
-						'MemberExpression[object.name=/^(local|session)Storage$/], MemberExpression[object.type="MemberExpression"][object.property.name=/^(local|session)Storage$/]',
+					selector: 'Identifier[name=/^(local|session)Storage$/]',
 					message:
-						"Use read(), write() or drop() from 'riff-player/helpers' ('riff-app/helpers' in the Listen app): they never throw.",
+						"Use read(), write() or drop() from 'riff-player/helpers' ('riff-app/helpers' in the Listen app), with 'local' or 'session': they never throw.",
 				},
 			],
 		},

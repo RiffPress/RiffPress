@@ -2,13 +2,14 @@
 
 ## What was wrong
 
-`read()`, `write()` and `drop()` in `plugins/riff/assets/player/helpers.js` are storage that never throws, and most of the player used them. Five places called `localStorage` and `sessionStorage` themselves, each inside a `try` of its own: the Listen app's start, its sidebar, its recent searches and its install card, and the player forgetting a saved queue. A sixth written without the `try` would break the app in a private window, and nothing would say so.
+`read()`, `write()` and `drop()` in `plugins/riff/assets/player/helpers.js` are storage that never throws, and most of the player used them. Five places called `localStorage` and `sessionStorage` themselves, each inside a `try` of its own: the Listen app's start, its sidebar, its recent searches and its install card, and the player forgetting a saved queue. A sixth written without the `try` would break the app in a private window, and nothing would say so. And the helpers were handed the store, so every caller reached `localStorage` before their `try` began, which throws where storage is blocked: "never throws" was not quite so.
 
 The Listen app's helpers also kept their own `esc()` and `fmt()` beside the player's. The app's `esc()` left `'` alone, and its `fmt()` handed the value to `String.replace()` as a pattern, so a playlist named `$&` was announced as `%s`.
 
 ## What was decided
 
-- Riff's scripts name `localStorage` and `sessionStorage` only as the first argument of `read()`, `write()` and `drop()`. ESLint fails a member read off either (`no-restricted-syntax`, in `eslint.config.js`) anywhere under `plugins/riff/assets/` and `plugins/riff/features/` but the helpers themselves.
+- `read()`, `write()` and `drop()` take the store by name, `'local'` or `'session'`, and reach it inside their own `try`: where a site's policy blocks storage (cookies blocked, a sandboxed frame), reaching `localStorage` throws before a call starts. `write()` says whether the value was kept.
+- No script of Riff's but the helpers names `localStorage` or `sessionStorage`. ESLint fails the name (`no-restricted-syntax`, in `eslint.config.js`) anywhere under `plugins/riff/assets/` and `plugins/riff/features/` but `helpers.js`, an alias of it included.
 - `riff-app/helpers` has no function of its own. It names the player's helpers the app uses, so there is one `esc()` and one `fmt()`.
 
 ## What was not done

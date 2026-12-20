@@ -17,11 +17,11 @@ Checked: the workflow scripts' tests pass; `docs:changelog:check` reports the sa
 
 ## Round 2: storage through the helpers, and one `esc()` and `fmt()`
 
-[Decision 2](decisions/0002-storage-through-the-helpers.md). The five places that called `localStorage` and `sessionStorage` themselves use `read()`, `write()` and `drop()`; the Listen app's own `esc()` and `fmt()` are gone, and its helpers name the player's.
+[Decision 2](decisions/0002-storage-through-the-helpers.md). The five places that called `localStorage` and `sessionStorage` themselves use `read()`, `write()` and `drop()`, which now take the store by name and reach it inside their `try`, so `helpers.js` is the one file that names it; the Listen app's own `esc()` and `fmt()` are gone, and its helpers name the player's. The install card counts a visit only once the visit's mark is kept, as it did with a `try` of its own.
 
 Checked: ESLint passes, and reports ten errors from the new rule against the code as it was; the Listen app's and the player's Playwright suites pass.
 
-Two things a listener could notice, both fixes: a `'` in a name is escaped in markup the app writes, and a name holding `$&` or `$1` is announced as it is written.
+Two things a listener could notice, both fixes: a `'` in a name is escaped in markup the app writes, and a name holding `$&` or `$1` is announced as it is written. A third, where a site blocks storage outright: the player and the app no longer stop at the first storage call.
 
 ## Round 3: state.md against the code
 

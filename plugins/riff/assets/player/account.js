@@ -50,7 +50,7 @@ export function account( P ) {
 			.sort( ( a, b ) => b.at - a.at );
 	}
 	const deviceLikes = () =>
-		cleanLikes( parse( read( localStorage, LIKES ) ) );
+		cleanLikes( parse( read( 'local', LIKES ) ) );
 	P.likes = me ? cleanLikes( me.likes ) : deviceLikes();
 	let likeSet = new Set();
 	const indexLikes = () =>
@@ -66,7 +66,7 @@ export function account( P ) {
 		/^\d+$/.test( String( t.id ) );
 
 	function deviceHistory() {
-		const list = parse( read( localStorage, HISTORY ) );
+		const list = parse( read( 'local', HISTORY ) );
 		return Array.isArray( list ) ? list : [];
 	}
 	let accountHistory = null;
@@ -113,7 +113,7 @@ export function account( P ) {
 			...played().filter( ( p ) => p.id !== t.id ),
 		].slice( 0, 30 );
 		if ( ! accountHistory ) {
-			write( localStorage, HISTORY, JSON.stringify( list ) );
+			write( 'local', HISTORY, JSON.stringify( list ) );
 			hint();
 			return;
 		}
@@ -196,7 +196,7 @@ export function account( P ) {
 		};
 		flip( on );
 		if ( ! me ) {
-			write( localStorage, LIKES, JSON.stringify( P.likes ) );
+			write( 'local', LIKES, JSON.stringify( P.likes ) );
 			return;
 		}
 		const sent = on
@@ -369,7 +369,7 @@ export function account( P ) {
 			indexLikes();
 			send( me.rest.likes, 'POST', { items: device } )
 				.then( () => {
-					drop( localStorage, LIKES );
+					drop( 'local', LIKES );
 					likesChanged( 'sync' );
 				} )
 				.catch( () => {} );
@@ -398,7 +398,7 @@ export function account( P ) {
 			? send( me.rest.history, 'POST', { items } )
 			: Promise.resolve()
 		)
-			.then( () => drop( localStorage, HISTORY ) )
+			.then( () => drop( 'local', HISTORY ) )
 			.catch( () => {} );
 	}
 

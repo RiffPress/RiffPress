@@ -321,10 +321,10 @@ export function registry( P ) {
 
 	// The sidebar views a listener left open, docked or as a panel: each kept until they close it,
 	// whether or not it is open now.
-	const kept = () => ( read( localStorage, DOCK ) || '' ).split( ' ' ).filter( Boolean );
+	const kept = () => ( read( 'local', DOCK ) || '' ).split( ' ' ).filter( Boolean );
 	function keep( id, on ) {
 		const ids = kept().filter( ( other ) => other !== id );
-		write( localStorage, DOCK, ( on ? [ ...ids, id ] : ids ).join( ' ' ) );
+		write( 'local', DOCK, ( on ? [ ...ids, id ] : ids ).join( ' ' ) );
 	}
 
 	// Opened under its row. From its button in the bar, focus goes to its row, as a panel's goes
@@ -730,7 +730,7 @@ export function registry( P ) {
 			hide( { quiet: true } );
 		} else if ( P.panelOpen ) {
 			settle();
-		} else if ( read( localStorage, PANEL ) === null ) {
+		} else if ( read( 'local', PANEL ) === null ) {
 			reopen();
 		}
 	} );
@@ -761,7 +761,7 @@ export function registry( P ) {
 		if ( ! quiet ) {
 			unchosen = false;
 			opener = from || document.activeElement;
-			write( localStorage, PANEL, id );
+			write( 'local', PANEL, id );
 			if ( v.place === 'sidebar' ) {
 				keep( id, true );
 			}
@@ -796,7 +796,7 @@ export function registry( P ) {
 		cover( false );
 		if ( ! quiet ) {
 			unchosen = false;
-			write( localStorage, PANEL, '' );
+			write( 'local', PANEL, '' );
 			if ( v.place === 'sidebar' ) {
 				keep( id, false );
 			}
@@ -888,7 +888,7 @@ export function registry( P ) {
 	// stores) has the page's own, where it names one: About, in the Listen app (Riff\About). Opened
 	// quietly, so it stays unchosen: no focus, nothing stored.
 	function reopen() {
-		const stored = read( localStorage, PANEL );
+		const stored = read( 'local', PANEL );
 		const id = stored ?? P.data.panel;
 		if (
 			id &&

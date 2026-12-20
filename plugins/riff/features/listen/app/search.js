@@ -27,7 +27,7 @@ export function search( ctx ) {
 
 	const SEARCHES = 'riff-searches';
 	const recentSearches = () => {
-		const list = parse( read( localStorage, SEARCHES ) );
+		const list = parse( read( 'local', SEARCHES ) );
 		return Array.isArray( list )
 			? list.filter( ( q ) => typeof q === 'string' )
 			: [];
@@ -38,7 +38,7 @@ export function search( ctx ) {
 			return;
 		}
 		write(
-			localStorage,
+			'local',
 			SEARCHES,
 			JSON.stringify(
 				[

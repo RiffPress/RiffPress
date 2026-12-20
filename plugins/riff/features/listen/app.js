@@ -313,7 +313,7 @@ export function start( api ) {
 	if ( ctx.framed ) {
 		Object.assign( ctx, appFrame( ctx ) );
 	}
-	if ( read( localStorage, 'riff-sidebar' ) === 'mini' ) {
+	if ( read( 'local', 'riff-sidebar' ) === 'mini' ) {
 		ctx.sidebar( false, false );
 	}
 

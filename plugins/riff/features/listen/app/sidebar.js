@@ -73,7 +73,7 @@ export function sidebarPanel( ctx ) {
 			toggle.title = label;
 		}
 		if ( remember ) {
-			write( localStorage, 'riff-sidebar', open ? 'full' : 'mini' );
+			write( 'local', 'riff-sidebar', open ? 'full' : 'mini' );
 		}
 	}
 
