@@ -57,7 +57,9 @@ jobs:
           { "core": "WordPress/WordPress#7.2", "plugins": [ "./build/riff", "./build/riff-lyrics", "./build/riff-sign-in", "./build/riff-sing", "./build/riff-chords", "./build/riff-chimera" ], "mappings": {} }
           JSON
 
-      - run: npx wp-env start
+      # Up to three times: a start that fails on the runner's network passes when tried again.
+
+      - run: bash .github/scripts/wp-env-start.sh
 
       - name: Install Plugin Check
         run: |
