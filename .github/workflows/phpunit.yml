@@ -54,7 +54,8 @@ jobs:
 
       # The tests run inside the container, against the core PHPUnit library wp-env mounts
       # at /wordpress-phpunit and the same WordPress the E2E suite uses.
-      - run: npm run env:start
+      # Up to three times: a start that fails on the runner's network passes when tried again.
+      - run: bash .github/scripts/wp-env-start.sh
       - run: npm run test:php
         if: ${{ ! matrix.multisite }}
       # The same suite on a network, with WP_TESTS_MULTISITE=1.

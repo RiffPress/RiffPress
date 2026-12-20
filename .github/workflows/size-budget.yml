@@ -57,7 +57,9 @@ jobs:
       - run: npx playwright install chromium
         if: ${{ steps.playwright-cache.outputs.cache-hit != 'true' }}
 
-      - run: npm run env:start
+      # Up to three times: a start that fails on the runner's network passes when tried again.
+
+      - run: bash .github/scripts/wp-env-start.sh
 
       - name: Build the catalogue
         run: npx wp-env run tests-cli wp eval-file wp-content/riff/packages/benchmarks/catalog.php build

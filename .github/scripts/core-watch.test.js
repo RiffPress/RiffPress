@@ -3,7 +3,7 @@
 const { test } = require( 'node:test' );
 const assert = require( 'node:assert/strict' );
 
-const { WATCH, summarize, issueBody } = require( './core-watch.js' );
+const { WATCH, summarize, issueBody, where } = require( './core-watch.js' );
 
 const commit = ( sha, message ) => ( { sha, html_url: `https://github.com/x/commit/${ sha }`, commit: { message } } );
 
@@ -31,4 +31,25 @@ test( 'a commit that touches several watched paths is listed once, with each pat
 
 test( 'nothing new means nothing to report', () => {
 	assert.equal( summarize( [ { repo: 'WordPress/gutenberg', path: 'packages/media-utils', commits: [] } ] ).size, 0 );
+} );
+
+test( 'commits that only publish a release or update changelogs are left out', () => {
+	const summary = summarize( [
+		{
+			repo: 'WordPress/gutenberg',
+			path: 'packages/media-utils',
+			commits: [ commit( 'ccccccc3', 'chore(release): publish' ), commit( 'ddddddd4', 'Update changelog files' ), commit( 'eeeeeee5', 'Media Utils: fix a TypeError' ) ],
+		},
+	] );
+	assert.deepEqual( summary.get( 'WordPress/gutenberg' ).map( ( c ) => c.sha ), [ 'eeeeeee5' ] );
+	assert.equal(
+		summarize( [ { repo: 'WordPress/gutenberg', path: 'packages/media-utils', commits: [ commit( 'ccccccc3', 'chore(release): publish' ) ] } ] ).size,
+		0,
+		'a week of only release commits says nothing'
+	);
+} );
+
+test( 'while a core-watch issue is open, the week is a comment on it; with none, a new issue', () => {
+	assert.deepEqual( where( [ { number: 1167 } ], '2026-12-16T00:00:00.000Z' ), [ 'comment', '1167' ] );
+	assert.deepEqual( where( [], '2026-12-16T00:00:00.000Z' ), [ 'create', '--title', 'Core media changes since 2026-12-16', '--label', 'core-watch' ] );
 } );
