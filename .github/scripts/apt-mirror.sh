@@ -8,10 +8,47 @@
 # as it is. If none does and the fallback answers, the list becomes the fallback alone. apt checks
 # every package's signature against Ubuntu's keys whichever mirror serves it.
 #
+# First it sets aside every source that isn't Ubuntu's. The runner's image lists a few of its
+# vendors' repositories (packages.microsoft.com among them), these jobs install nothing from them,
+# and apt-get update fails outright when one refuses: a 403 from Microsoft's once failed Playwright's
+# install on main. Ubuntu's own source is the file that reads the mirror list.
+#
 #   apt-mirror.sh [fallback mirror]
+#
+# APT_SOURCES_DIR and APT_MIRRORS_LIST name other paths, for the test.
 set -euo pipefail
-LIST=/etc/apt/apt-mirrors.txt
+SOURCES=${APT_SOURCES_DIR:-/etc/apt/sources.list.d}
+LIST=${APT_MIRRORS_LIST:-/etc/apt/apt-mirrors.txt}
 FALLBACK=${1:-https://mirrors.edge.kernel.org/ubuntu/}
+# Ubuntu's source names the mirror list, or one of Ubuntu's own hosts.
+ubuntus() {
+	grep -Eq 'apt-mirrors\.txt|//([a-z0-9.-]+\.)?ubuntu\.com/' "$1"
+}
+if [[ -d "$SOURCES" ]]; then
+	others=()
+	kept=0
+	for file in "$SOURCES"/*.list "$SOURCES"/*.sources; do
+		[[ -f "$file" ]] || continue
+		if ubuntus "$file"; then
+			kept=$((kept + 1))
+		else
+			others+=("$file")
+		fi
+	done
+	# An image that lists Ubuntu some way this doesn't recognise keeps every source it has.
+	if [[ $kept -eq 0 && ${#others[@]} -gt 0 ]]; then
+		echo "::warning::No source in $SOURCES reads as Ubuntu's; none is set aside."
+		others=()
+	fi
+	for file in "${others[@]+"${others[@]}"}"; do
+		echo "$(basename "$file") is not Ubuntu's; set aside for this job."
+		if [[ -w "$SOURCES" ]]; then
+			mv "$file" "$file.disabled"
+		else
+			sudo mv "$file" "$file.disabled"
+		fi
+	done
+fi
 if [[ ! -f "$LIST" ]]; then
 	echo "No $LIST on this runner; apt is left as it is."
 	exit 0
