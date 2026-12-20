@@ -265,4 +265,43 @@ test.describe( 'Player', () => {
 		expect( await page.evaluate( () => document.querySelector( '.riff-audio' ).muted ) ).toBe( false );
 		expect( await others() ).toEqual( before );
 	} );
+
+	test( 'the volume slider and the mute button follow the element when something else changes it', async ( {
+		page,
+		isMobile,
+	} ) => {
+		test.skip( isMobile, 'a phone has no volume in the bar' );
+		await page.setViewportSize( { width: 1440, height: 900 } );
+		const slider = page.locator( '.riff-bar [data-riff-volume]' );
+		const mute = page.locator( '.riff-bar [data-riff-mute]' );
+		const video = ( prop ) => page.evaluate( ( p ) => document.querySelector( '.riff-video' )[ p ], prop );
+		// Muting keeps nothing: the level is still the one the page began with.
+		await page.evaluate( () => {
+			document.querySelector( '.riff-audio' ).muted = true;
+		} );
+		await expect( mute ).toHaveAttribute( 'aria-pressed', 'true' );
+		expect( await page.evaluate( () => localStorage.getItem( 'riff:volume' ) ) ).toBeNull();
+		// The system, a cast device or a script sets the element, not the controls.
+		await page.evaluate( () => {
+			const audio = document.querySelector( '.riff-audio' );
+			audio.volume = 0.3;
+			audio.muted = true;
+		} );
+		await expect( slider ).toHaveValue( '30' );
+		await expect( slider ).toHaveAttribute( 'aria-valuetext', '30 percent' );
+		await expect( mute ).toHaveAttribute( 'aria-pressed', 'true' );
+		// The level is remembered, and a picture plays at it too.
+		expect( Number( await page.evaluate( () => localStorage.getItem( 'riff:volume' ) ) ) ).toBeCloseTo( 0.3, 5 );
+		expect( await video( 'volume' ) ).toBeCloseTo( 0.3, 5 );
+		expect( await video( 'muted' ) ).toBe( true );
+		await page.evaluate( () => {
+			document.querySelector( '.riff-audio' ).muted = false;
+		} );
+		await expect( mute ).toHaveAttribute( 'aria-pressed', 'false' );
+		expect( await video( 'muted' ) ).toBe( false );
+		// Kept for the next visit: the slider starts where the element was left.
+		await page.reload();
+		await expect( slider ).toHaveValue( '30' );
+		await expect( mute ).toHaveAttribute( 'aria-pressed', 'false' );
+	} );
 } );

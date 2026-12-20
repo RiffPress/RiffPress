@@ -547,7 +547,7 @@
 			},
 			{
 				"file": "plugins/riff/assets/player/seek.js",
-				"code": "write( 'local', P.VOLUME, String( audio.volume ) );"
+				"code": "write( 'local', P.VOLUME, level );"
 			}
 		]
 	},

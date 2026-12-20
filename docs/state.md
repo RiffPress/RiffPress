@@ -65,8 +65,8 @@ Each entry gives where it is, what it means, and the risk: **high**, a listener 
 
 | Where | What | Risk |
 | --- | --- | --- |
-| `audio.volume`, `video.volume`, the slider, `localStorage` `riff:volume` (`seek.js`) | The level, a number from 0 to 1 as a string, written on input. | low |
-| `audio.muted`, `video.muted`, the mute button's `aria-pressed` (`seek.js`) | Muted, kept for the page only. Nothing listens for `volumechange`, so a change made elsewhere (the system, a cast device, a script) leaves the slider and the button behind. | medium |
+| `audio.volume`, `video.volume`, the slider, `localStorage` `riff:volume` (`seek.js`) | The level, a number from 0 to 1 as a string. The element owns it: the slider only sets the elements, and a `volumechange` listener writes the slider, its spoken value and the saved level, from whichever element changed, and keeps the other to it. | low |
+| `audio.muted`, `video.muted`, the mute button's `aria-pressed` (`seek.js`) | Muted, kept for the page only. The button only sets the elements; the same `volumechange` listener writes `aria-pressed`, so a change made elsewhere (the system, a cast device, a script) moves the button too. | low |
 
 ### The queue
 

@@ -32,3 +32,11 @@ Every claim in [state.md](../state.md) was read against the code by a reviewer w
 - Found: `playback.js` keeps a second copy of `isVideo()`'s rule ([task 9](tasks.md)).
 
 Not checked, and left as written: the count of the turntable's closure variables, and what the `/tracks` route leaves out.
+
+## Round 4: the volume follows the element
+
+Task 4. A `volumechange` listener on the audio and the video element is the one writer of what the slider and the mute button show and of the saved level, and keeps the other element to the one that changed. The slider and the button only set the elements. The key stays `riff:volume`, and muting is still for the page only.
+
+Checked: a Playwright test in `areas.spec.js` sets `volume` and `muted` on the audio element directly and expects the slider, its spoken value, the button, the video element and the saved level to follow; it fails with the fix reversed (the slider stays at 100) and passes with it. The volume test beside it passes unchanged.
+
+Not done, from [#991](https://github.com/RiffPress/RiffPress/issues/991): the level and the mute saved together under a versioned key, which renames stored data.
