@@ -21,11 +21,11 @@ const LABEL = 'workflow-health';
  * The workflows whose newest run for an event could not start, one line each with that run, by
  * workflow, leaving out runs already reported.
  *
- * @param {Array<Object>}                runs     Workflow runs, as the REST API lists them.
- * @param {string}                       reported What the open workflow-health issue already says.
- * @param {(run: Object) => boolean}     current  Whether the default branch's copy of the run's
- *                                                workflow still starts on its event; a run on a
- *                                                trigger since removed is history, not a fault.
+ * @param {Array<Object>}            runs     Workflow runs, as the REST API lists them.
+ * @param {string}                   reported What the open workflow-health issue already says.
+ * @param {(run: Object) => boolean} current  Whether the default branch's copy of the run's
+ *                                            workflow still starts on its event; a run on a
+ *                                            trigger since removed is history, not a fault.
  * @return {string[]} Markdown list items.
  */
 function stalled( runs, reported = '', current = () => true ) {
