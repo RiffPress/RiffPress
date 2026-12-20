@@ -7,19 +7,27 @@ name: Playground Preview Cleanup
 # which GitHub matches against the whole pull request, so this is a push that narrowed it), that the
 # head moved and whether the preview still shows it. The release pull request keeps no comment.
 #
-# pull_request_target so it also runs for fork pull requests. Neither job checks out or runs pull
-# request code: each checks out the default branch's scripts and acts on the event's pull request
-# number through the API. The close job holds the Cloudflare token to delete deployments.
+# Neither job checks out or runs pull request code: each checks out the default branch's scripts and
+# acts on the event's pull request number through the API. The close job holds the Cloudflare token
+# to delete deployments.
+#
+# pull_request, as GitHub no longer starts pull_request_target in public repositories by default. A
+# fork's or Dependabot's pull request gets neither the token to write nor the Cloudflare secret on
+# pull_request, so both jobs run only for this repository's own branches, and "Playground Preview
+# Sweep" takes down what the others leave each week.
 
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers] no pull request code is checked out or run; only the default branch's scripts, on the event's number
+  pull_request:
     types: [closed, synchronize, reopened]
 
 permissions: {}
 
 jobs:
   cleanup:
-    if: github.event.action == 'closed'
+    if: >-
+      github.event.action == 'closed'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -52,7 +60,10 @@ jobs:
             await preview.sync( { github, repo: context.repo, number, log: core.info } );
 
   pushed:
-    if: github.event.action != 'closed'
+    if: >-
+      github.event.action != 'closed'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
