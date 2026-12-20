@@ -44,6 +44,22 @@ updates:
       prefix-development: "build"
       include: "scope"
 
+  # The experimental extension sandbox keeps a lockfile of its own.
+  - package-ecosystem: "npm"
+    directory: "/experiments/sandbox"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    groups:
+      sandbox-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+    commit-message:
+      prefix: "build"
+      prefix-development: "build"
+      include: "scope"
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
