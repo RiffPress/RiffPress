@@ -9,7 +9,7 @@ The Listen app's helpers also kept their own `esc()` and `fmt()` beside the play
 ## What was decided
 
 - `read()`, `write()` and `drop()` take the store by name, `'local'` or `'session'`, and reach it inside their own `try`: where a site's policy blocks storage (cookies blocked, a sandboxed frame), reaching `localStorage` throws before a call starts. `write()` says whether the value was kept.
-- No script of Riff's but the helpers names `localStorage` or `sessionStorage`. ESLint fails the name (`no-restricted-syntax`, in `eslint.config.js`) anywhere under `plugins/riff/assets/` and `plugins/riff/features/` but `helpers.js`, an alias of it included.
+- JavaScript modules under `plugins/riff/assets/` and `plugins/riff/features/` access `localStorage` and `sessionStorage` only in `assets/player/helpers.js`. ESLint rejects those identifiers elsewhere (`no-restricted-syntax`, in `eslint.config.js`), including aliases. The pre-paint inline scripts emitted by `src/class-about.php` and `templates/standalone.php` remain exceptions: they read storage inside their own `try` blocks and are not checked by this rule.
 - `riff-app/helpers` has no function of its own. It names the player's helpers the app uses, so there is one `esc()` and one `fmt()`.
 
 ## What was not done
