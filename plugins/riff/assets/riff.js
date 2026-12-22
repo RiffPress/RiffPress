@@ -33,7 +33,22 @@ import { keyboard } from 'riff-player/keyboard';
 // Strings are WordPress translations of this module (wp_set_script_module_translations()).
 const __ = window.wp?.i18n?.__ || ( ( english ) => english );
 
-const root = document.getElementById( 'riff' );
+// The page's data and the player's element are the ones WordPress printed (Player::markup()):
+// the data in a script element, which nobody can write into a post, and the player after it. An
+// element in a post's content with either's id is neither.
+const config = document.querySelector(
+	'script#riff-data[type="application/json"]'
+);
+const root = playerAfter( config );
+
+function playerAfter( el ) {
+	for ( let next = el?.nextElementSibling; next; next = next.nextElementSibling ) {
+		if ( next.id === 'riff' ) {
+			return next;
+		}
+	}
+	return null;
+}
 
 // A page core's speculative loading prerendered is not being looked at: nothing starts, and
 // nothing is restored or announced, until it is shown.
@@ -50,8 +65,7 @@ if ( root ) {
 }
 
 function start() {
-	const data =
-		parse( document.getElementById( 'riff-data' )?.textContent ) || {};
+	const data = parse( config.textContent ) || {};
 	const P = createPlayer( root, data );
 	const { emit } = P;
 
@@ -403,12 +417,16 @@ function start() {
 		 * @return {Promise<Response>} The response.
 		 */
 		request( url ) {
+			// The nonce and the pass are this site's, and go to no other: an address read from
+			// the page may be anyone's.
+			const ours =
+				new URL( url, location.href ).origin === location.origin;
 			return fetch( url, {
 				credentials: 'same-origin',
 				headers: {
 					Accept: 'application/json',
-					...( P.me ? { 'X-WP-Nonce': P.me.nonce } : {} ),
-					...passHeader(),
+					...( ours && P.me ? { 'X-WP-Nonce': P.me.nonce } : {} ),
+					...( ours ? passHeader() : {} ),
 				},
 			} );
 		},

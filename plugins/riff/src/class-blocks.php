@@ -32,6 +32,64 @@ final class Blocks {
 		add_filter( 'render_block_core/video', array( self::class, 'render' ), 10, 3 );
 		add_filter( 'render_block_core/playlist-track', array( self::class, 'render_playlist_track' ), 10, 3 );
 		add_filter( 'render_block_core/playlist', array( self::class, 'render_playlist' ), 10, 3 );
+		add_filter( 'render_block_data', array( self::class, 'unmark' ) );
+	}
+
+	/**
+	 * What only Riff says of a page: its data-riff-* attributes, and the ids of the player and
+	 * of its data.
+	 */
+	private const IDS = array( 'riff', 'riff-data' );
+
+	/**
+	 * Takes Riff's own marks out of what was written into a block, before it is rendered. The
+	 * player reads a track from data-riff-track and the Listen app its routes from its element,
+	 * and WordPress lets anyone who may write a post keep an id and a data attribute, so a mark
+	 * that came with the content would be read as Riff's. Riff writes its own as each block is
+	 * rendered, after this, and saves none in content.
+	 *
+	 * @since 6.21.2
+	 *
+	 * @param array $block The parsed block.
+	 * @return array
+	 */
+	public static function unmark( $block ) {
+		if ( ! is_array( $block ) ) {
+			return $block;
+		}
+		if ( is_string( $block['innerHTML'] ?? null ) ) {
+			$block['innerHTML'] = self::unmarked( $block['innerHTML'] );
+		}
+		if ( is_array( $block['innerContent'] ?? null ) ) {
+			foreach ( $block['innerContent'] as $at => $html ) {
+				if ( is_string( $html ) ) {
+					$block['innerContent'][ $at ] = self::unmarked( $html );
+				}
+			}
+		}
+		return $block;
+	}
+
+	/**
+	 * Markup without Riff's marks.
+	 *
+	 * @param string $html Markup.
+	 * @return string
+	 */
+	private static function unmarked( string $html ): string {
+		if ( false === stripos( $html, 'riff' ) ) {
+			return $html;
+		}
+		$tags = new WP_HTML_Tag_Processor( $html );
+		while ( $tags->next_tag() ) {
+			foreach ( (array) $tags->get_attribute_names_with_prefix( 'data-riff' ) as $name ) {
+				$tags->remove_attribute( $name );
+			}
+			if ( in_array( $tags->get_attribute( 'id' ), self::IDS, true ) ) {
+				$tags->remove_attribute( 'id' );
+			}
+		}
+		return $tags->get_updated_html();
 	}
 
 	/**

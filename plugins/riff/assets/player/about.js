@@ -131,6 +131,10 @@ export default function about( P ) {
 			return '';
 		}
 		const url = new URL( base, location.href );
+		// The app's address is read from the page: only a page of the web is linked to.
+		if ( url.protocol !== 'http:' && url.protocol !== 'https:' ) {
+			return '';
+		}
 		url.searchParams.set( key, String( term.id ) );
 		return url.toString();
 	}

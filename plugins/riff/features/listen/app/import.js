@@ -10,7 +10,9 @@ function brand() {
 	try {
 		return (
 			JSON.parse(
-				document.getElementById( 'riff-data' )?.textContent || '{}'
+				document.querySelector(
+					'script#riff-data[type="application/json"]'
+				)?.textContent || '{}'
 			).brand?.name || 'Riff'
 		);
 	} catch {
