@@ -191,7 +191,7 @@ final class Tracks {
 		// when the site has one, while the track stays the file, its tags, length and levels.
 		$file = $meta;
 		if ( 'audio' === $type ) {
-			$video_id = (int) get_post_meta( $attachment_id, Media::VIDEO_META, true );
+			$video_id = Media::video( $attachment_id );
 			$video    = $video_id ? self::video( $video_id, $art ) : null;
 			$stream   = Media::stream( $attachment_id );
 			$version  = $stream ? wp_get_attachment_url( $stream ) : false;
