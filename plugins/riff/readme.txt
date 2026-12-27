@@ -4,7 +4,7 @@ Tags: music, audio, video, player, media
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 6.21.1
+Stable tag: 6.21.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -147,6 +147,10 @@ While a visitor's browser keeps a listening history, the player sets one cookie,
 
 == Changelog ==
 
+= 6.21.2 =
+* Fixed: a song's link to a protected file as its video or streaming version counts only when the song's author is the file's or may edit it.
+* Fixed: the player takes a page's data, its own element, its tracks and the Listen app only from what WordPress printed.
+
 = 6.21.1 =
 * Fixed: the drawn sleeve and the label's colour read a cover from a bucket that sends no Vary: Origin, where Chromium kept the page's own copy without its CORS header.
 * Fixed: the player plays where storage is blocked, and every storage call goes through read(), write() and drop().
@@ -164,8 +168,5 @@ While a visitor's browser keeps a listening history, the player sets one cookie,
 
 = 6.20.1 =
 * Fixed: the record's box casts no shadow over the drawn deck in the Listen app.
-
-= 6.20.0 =
-* The drawn deck's repeat key shows one legend, its label is set round the spindle, its sleeve stands whole, and its parts sit on the plinth under one lamp.
 
 Every release, with the full list of changes, is on [GitHub](https://github.com/RiffPress/RiffPress/releases).
