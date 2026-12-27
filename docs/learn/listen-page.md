@@ -12,7 +12,7 @@ To make it yourself:
 2. Click the empty line, type `/riff` and choose the Riff block.
 3. Press Publish.
 
-![The editor with a page titled Listen holding the Riff block, which shows the library as it will be on the site: Home, with the demo's four albums under Recently added](../../site/guide-riff-block.png)
+![The editor with a page titled Listen holding the Riff block, which shows the library as it will be on the site: Home, with the demo's four albums under Recently added](../../site/images/guide-riff-block.png)
 
 A page holds one Riff block. Anywhere blocks are not an option, the `[riff]` shortcode shows the same library, though without the block's own colour and type settings.
 
@@ -32,7 +32,7 @@ The player bar at the bottom of the screen keeps Riff's own look everywhere.
 
 Each part of the Listen page has an address of its own, so a visitor can share or bookmark it: Albums, Artists, Tracks, Posts, Library and Search, one album, one artist, one playlist and one post. The search box works before any script loads.
 
-![The Listen app on a wide screen, showing Albums: the demo's four albums as covers, with Albums, Artists, Tracks and Posts in the sidebar above Your Library, and a track playing in the bar](../../site/desktop-listen.png)
+![The Listen app on a wide screen, showing Albums: the demo's four albums as covers, with Albums, Artists, Tracks and Posts in the sidebar above Your Library, and a track playing in the bar](../../site/images/desktop-listen.png)
 
 A heart on every track, album and artist fills Your Library. A visitor's likes stay in their own browser; a listener who signs in keeps them on their account, as [Let listeners sign in](sign-in.md) explains.
 

@@ -18,7 +18,7 @@ An album wears the artwork of the track that was uploaded first, which may not b
 
 With no picture at all, Riff draws one: a record with one groove per track, each groove as long as the track.
 
-![The Listen app's Albums: the demo's four albums, each wearing a cover Riff drew, a record with the album's name and its number of tracks](../../site/desktop-listen.png)
+![The Listen app's Albums: the demo's four albums, each wearing a cover Riff drew, a record with the album's name and its number of tracks](../../site/images/desktop-listen.png)
 
 ## Write about it
 

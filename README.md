@@ -4,7 +4,7 @@
 
 <p align="center"><a href="https://riffpress.com/demo"><strong>Try the live demo</strong></a> · <a href="https://source.riffpress.com/download/">Download</a> · <a href="https://riffpress.com/">riffpress.com</a></p>
 
-<p align="center"><img src="site/desktop-listen.png" alt="Riff on a computer: the library at the side, a grid of album covers, and the player bar along the bottom" width="880"></p>
+<p align="center"><img src="site/images/desktop-listen.png" alt="Riff on a computer: the library at the side, a grid of album covers, and the player bar along the bottom" width="880"></p>
 
 - **Upload, and it's an album.** Put your music in the Media Library. Riff files it by album and artist. Nothing to sign up for, and nobody takes a cut.
 - **Everything a streaming app does.** Now Playing, Up next, likes, playlists, search, the lock screen, AirPlay and Cast.

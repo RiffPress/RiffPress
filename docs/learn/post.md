@@ -9,17 +9,17 @@ Riff needs no block of its own in a post. It plays WordPress's Audio, Video and 
 3. Choose the tracks from the Media Library, or upload them here. Drag them into order.
 4. Press Set featured image in the sidebar to give the post a cover, then Publish.
 
-![A new post titled Songs of the Republic with an empty Playlist block offering Upload and Media Library](../../site/guide-playlist-block.png)
+![A new post titled Songs of the Republic with an empty Playlist block offering Upload and Media Library](../../site/images/guide-playlist-block.png)
 
 An Audio block for each track works too: type `/audio` instead. A Video block plays in the same player as the songs around it.
 
-![The WordPress editor with a post titled Compositions: a line of text and a Playlist block listing ten numbered tracks, with the cover shown as the featured image in the sidebar](../../site/guide-post.png)
+![The WordPress editor with a post titled Compositions: a line of text and a Playlist block listing ten numbered tracks, with the cover shown as the featured image in the sidebar](../../site/images/guide-post.png)
 
 ## What readers get
 
 The queue is every track on the page, in order, starting from the one pressed. Tap the bar for Now Playing, with the artwork, the controls and what plays next.
 
-![A post on a phone: the album's tracks as rows, the first one playing, and the player bar along the bottom](../../site/phone-post.png)
+![A post on a phone: the album's tracks as rows, the first one playing, and the player bar along the bottom](../../site/images/phone-post.png)
 
 Riff doesn't change the blocks' own markup, so the post still plays with the browser's own player if Riff's script doesn't load, and the post reads the same in its feed.
 
