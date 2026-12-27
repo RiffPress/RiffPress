@@ -217,7 +217,7 @@ class Test_Riff_Protect extends Riff_TestCase {
 	 * @param int    $on      The post the file was uploaded to, or 0.
 	 * @return array{int, int, int, int} The song, its post, its author and the file.
 	 */
-	private function anothers( string $name, bool $protect, int $on = 0 ): array {
+	private function of_two_people( string $name, bool $protect, int $on = 0 ): array {
 		$file = self::attach( $name, $on );
 		wp_update_post(
 			array(
@@ -249,7 +249,7 @@ class Test_Riff_Protect extends Riff_TestCase {
 	public function test_nobody_opens_a_file_by_naming_it_a_version_of_a_song_of_their_own(): void {
 		// Uploaded to no post, and to a public one whose file a plugin locks: neither is the song's.
 		foreach ( array( 0, $this->post ) as $parent ) {
-			list( $song, $post, $author, $file ) = $this->anothers( '03 - Trombone Detritus [detritus].mp3', true, $parent );
+			list( $song, $post, $author, $file ) = $this->of_two_people( '03 - Trombone Detritus [detritus].mp3', true, $parent );
 			$rule                                = static fn( $allowed, $track, $id ) => $id === $file ? false : $allowed;
 			add_filter( 'riff_can_play', $rule, 10, 3 );
 			// As XML-RPC writes meta, past the field that asks who may link.
@@ -269,14 +269,14 @@ class Test_Riff_Protect extends Riff_TestCase {
 		}
 	}
 
-	public function test_a_file_protected_after_it_was_linked_answers_to_no_song_of_anothers(): void {
+	public function test_a_file_protected_after_it_was_linked_answers_to_no_song_of_someone_else(): void {
 		foreach (
 			array(
 				Media::STREAM_META => '03 - Trombone Detritus [detritus].mp3',
 				Media::VIDEO_META  => '../test/pattern.webm',
 			) as $key => $name
 		) {
-			list( $song, $post, , $file ) = $this->anothers( $name, false );
+			list( $song, $post, , $file ) = $this->of_two_people( $name, false );
 			update_post_meta( $song, $key, $file );
 			$this->assertSame( $file, (int) get_post_meta( $song, $key, true ), "$key is written while anyone may have the file" );
 			Protected_Files::protect( $file );
@@ -296,7 +296,7 @@ class Test_Riff_Protect extends Riff_TestCase {
 	}
 
 	public function test_a_song_the_site_filed_itself_keeps_its_protected_version(): void {
-		list( $song, $post, , $file ) = $this->anothers( '03 - Trombone Detritus [detritus].mp3', true );
+		list( $song, $post, , $file ) = $this->of_two_people( '03 - Trombone Detritus [detritus].mp3', true );
 		wp_update_post(
 			array(
 				'ID'          => $song,
