@@ -209,6 +209,105 @@ class Test_Riff_Protect extends Riff_TestCase {
 		$this->assertFalse( Protect::can( $file ), 'nor for a visitor to those posts' );
 	}
 
+	/**
+	 * An author's song on a public post of theirs, and an editor's file, protected or not yet.
+	 *
+	 * @param string $name    The file's fixture.
+	 * @param bool   $protect Whether it is protected already.
+	 * @param int    $on      The post the file was uploaded to, or 0.
+	 * @return array{int, int, int, int} The song, its post, its author and the file.
+	 */
+	private function of_two_people( string $name, bool $protect, int $on = 0 ): array {
+		$file = self::attach( $name, $on );
+		wp_update_post(
+			array(
+				'ID'          => $file,
+				'post_author' => self::factory()->user->create( array( 'role' => 'editor' ) ),
+			)
+		);
+		if ( $protect ) {
+			Protected_Files::protect( $file );
+		}
+		$this->extra[] = $file;
+		$author        = self::factory()->user->create( array( 'role' => 'author' ) );
+		$post          = self::factory()->post->create(
+			array(
+				'post_status' => 'publish',
+				'post_author' => $author,
+			)
+		);
+		$song          = self::attach( '02 - Underground [underground].mp3', $post );
+		wp_update_post(
+			array(
+				'ID'          => $song,
+				'post_author' => $author,
+			)
+		);
+		return array( $song, $post, $author, $file );
+	}
+
+	public function test_nobody_opens_a_file_by_naming_it_a_version_of_a_song_of_their_own(): void {
+		// Uploaded to no post, and to a public one whose file a plugin locks: neither is the song's.
+		foreach ( array( 0, $this->post ) as $parent ) {
+			list( $song, $post, $author, $file ) = $this->of_two_people( '03 - Trombone Detritus [detritus].mp3', true, $parent );
+			$rule                                = static fn( $allowed, $track, $id ) => $id === $file ? false : $allowed;
+			add_filter( 'riff_can_play', $rule, 10, 3 );
+			// As XML-RPC writes meta, past the field that asks who may link.
+			add_post_meta( $song, Media::STREAM_META, $file );
+			$this->assertSame( $file, (int) get_post_meta( $song, Media::STREAM_META, true ), 'the meta is written' );
+
+			foreach ( array( 0, $author ) as $user ) {
+				wp_set_current_user( $user );
+				$this->assertFalse( Protect::can( $file ), "for user $user, file on post $parent" );
+				$this->assertSame( 0, Media::stream( $song ), 'the song plays its own file' );
+				$track = Tracks::from_attachment( $song, $post );
+				$this->assertStringNotContainsString( 'riff-sig=', (string) wp_json_encode( $track ), 'and signs nothing for it' );
+				$this->assertSame( wp_get_attachment_url( $song ), $track['src'] );
+			}
+			wp_set_current_user( 0 );
+			remove_filter( 'riff_can_play', $rule, 10 );
+		}
+	}
+
+	public function test_a_file_protected_after_it_was_linked_answers_to_no_song_of_someone_else(): void {
+		foreach (
+			array(
+				Media::STREAM_META => '03 - Trombone Detritus [detritus].mp3',
+				Media::VIDEO_META  => '../test/pattern.webm',
+			) as $key => $name
+		) {
+			list( $song, $post, , $file ) = $this->of_two_people( $name, false );
+			update_post_meta( $song, $key, $file );
+			$this->assertSame( $file, (int) get_post_meta( $song, $key, true ), "$key is written while anyone may have the file" );
+			Protected_Files::protect( $file );
+
+			$this->assertFalse( Protect::can( $file ), $key );
+			$this->assertStringNotContainsString( 'riff-sig=', (string) wp_json_encode( Tracks::from_attachment( $song, $post ) ), $key );
+
+			wp_update_post(
+				array(
+					'ID'          => $song,
+					'post_author' => self::factory()->user->create( array( 'role' => 'editor' ) ),
+				)
+			);
+			$this->assertTrue( Protect::can( $file ), "$key, and to a song of someone who may edit it" );
+			$this->assertStringContainsString( 'riff-sig=', (string) wp_json_encode( Tracks::from_attachment( $song, $post ) ), $key );
+		}
+	}
+
+	public function test_a_song_the_site_filed_itself_keeps_its_protected_version(): void {
+		list( $song, $post, , $file ) = $this->of_two_people( '03 - Trombone Detritus [detritus].mp3', true );
+		wp_update_post(
+			array(
+				'ID'          => $song,
+				'post_author' => 0,
+			)
+		);
+		update_post_meta( $song, Media::STREAM_META, $file );
+		$this->assertSame( $file, Media::stream( $song ) );
+		$this->assertTrue( Protect::can( $file ) );
+	}
+
 	public function test_a_song_on_no_post_opens_no_version(): void {
 		$file = $this->unattached();
 		$song = self::attach( '02 - Underground [underground].mp3' );

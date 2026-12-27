@@ -409,6 +409,42 @@ final class Media {
 	}
 
 	/**
+	 * Whether a song's link to a protected file as its video or streaming version stands: its
+	 * author is the file's or may edit it, as a post that plays a protected file must be by
+	 * someone who may (Protect::posts_playing()). The link is only meta, which WordPress lets
+	 * anyone who may edit the song write, and a file may be protected after it was linked, so
+	 * the link is asked this wherever it is read. A song with no author was filed by the site
+	 * itself (WP-CLI, a scheduled import), and only someone who may edit others' files can link
+	 * from it.
+	 *
+	 * @since 6.21.2
+	 *
+	 * @param int $song    Audio attachment ID.
+	 * @param int $version The file its meta names.
+	 * @return bool
+	 */
+	public static function vouches( int $song, int $version ): bool {
+		if ( ! Protect::is( $version ) ) {
+			return true;
+		}
+		$author = (int) get_post_field( 'post_author', $song );
+		return ! $author || (int) get_post_field( 'post_author', $version ) === $author || user_can( $author, 'edit_post', $version );
+	}
+
+	/**
+	 * A song's video version, or 0 when it has none or its link to a protected one does not stand.
+	 *
+	 * @since 6.21.2
+	 *
+	 * @param int $id Audio attachment ID.
+	 * @return int
+	 */
+	public static function video( int $id ): int {
+		$video = (int) get_post_meta( $id, self::VIDEO_META, true );
+		return $video && self::vouches( $id, $video ) ? $video : 0;
+	}
+
+	/**
 	 * Keeps only IDs of audio attachments, for a streaming version.
 	 *
 	 * @since 5.8.0
@@ -431,7 +467,7 @@ final class Media {
 	 */
 	public static function stream( int $id ): int {
 		$version = self::sanitize_stream( get_post_meta( $id, self::STREAM_META, true ) );
-		if ( ! $version || $version === $id || ( Protect::is( $id ) && ! Protect::is( $version ) ) ) {
+		if ( ! $version || $version === $id || ( Protect::is( $id ) && ! Protect::is( $version ) ) || ! self::vouches( $id, $version ) ) {
 			return 0;
 		}
 		return $version;

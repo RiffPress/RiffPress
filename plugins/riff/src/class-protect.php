@@ -222,7 +222,7 @@ final class Protect {
 		if ( self::is( $file ) && ! empty( $track['src'] ) && wp_get_attachment_url( $file ) === $track['src'] && self::readable( $file ) && ( $file !== $id || self::songs_allow( $id ) ) ) {
 			$track['src'] = self::signed( $file );
 		}
-		$video = (int) get_post_meta( $id, Media::VIDEO_META, true );
+		$video = Media::video( $id );
 		if ( $video && self::is( $video ) && ! empty( $track['video']['src'] ) && self::readable( $video ) ) {
 			$track['video']['src'] = self::signed( $video );
 		}
@@ -337,7 +337,8 @@ final class Protect {
 	}
 
 	/**
-	 * The songs a file is the video or streaming version of.
+	 * The songs a file is the video or streaming version of, by a link that stands
+	 * (Media::vouches()): nobody opens a file by naming it a version of a song of their own.
 	 *
 	 * @param int $id Attachment ID.
 	 * @return int[] Attachment IDs.
@@ -346,7 +347,7 @@ final class Protect {
 		if ( isset( self::$songs[ $id ] ) ) {
 			return self::$songs[ $id ];
 		}
-		self::$songs[ $id ] = get_posts(
+		$songs              = get_posts(
 			array(
 				'post_type'        => 'attachment',
 				'post_status'      => 'inherit',
@@ -364,6 +365,12 @@ final class Protect {
 						'value' => $id,
 					),
 				),
+			)
+		);
+		self::$songs[ $id ] = array_values(
+			array_filter(
+				array_map( 'intval', $songs ),
+				static fn( int $song ): bool => Media::vouches( $song, $id )
 			)
 		);
 		return self::$songs[ $id ];
