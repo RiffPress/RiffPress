@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.21.2](https://github.com/RiffPress/RiffPress/compare/riff-v6.21.1...riff-v6.21.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* a song's link to a protected file as its video or streaming version counts only when the song's author is the file's or may edit it ([#1186](https://github.com/RiffPress/RiffPress/issues/1186)) ([a7b4034](https://github.com/RiffPress/RiffPress/commit/a7b4034bdcc67d03492ca8c4ab84b1220bf0885c))
+* **player:** the player takes a page's data, its own element, its tracks and the Listen app only from what WordPress printed ([#1185](https://github.com/RiffPress/RiffPress/issues/1185)) ([ea91f23](https://github.com/RiffPress/RiffPress/commit/ea91f233c6e4de4742771c6c57563a5823314ab1))
+
 ## [6.21.1](https://github.com/RiffPress/RiffPress/compare/riff-v6.21.0...riff-v6.21.1) (2026-12-20)
 
 
