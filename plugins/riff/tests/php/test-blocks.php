@@ -56,6 +56,38 @@ class Test_Riff_Blocks extends Riff_TestCase {
 		$this->assertMatchesRegularExpression( '/<audio [^>]*preload="none"/', $html, 'and fetches nothing until it is pressed' );
 	}
 
+	public function test_marks_written_into_a_post_are_not_riffs(): void {
+		$post    = self::factory()->post->create();
+		$id      = self::attach( '02 - Underground [underground].mp3', $post );
+		$written = '<pre id="riff-data">{"assets":{"app":"data:text/javascript,1"}}</pre>'
+			. '<div id="riff" class="riff"></div>'
+			. '<div data-riff-app data-riff-rest="https://elsewhere.example/" data-riff-page="https://elsewhere.example/"><div data-riff-app-view></div></div>'
+			. '<figure DATA-RIFF-TRACK="{&quot;locked&quot;:true,&quot;unlock&quot;:&quot;javascript:void(0)&quot;,&quot;title&quot;:&quot;x&quot;}">Not a track</figure>'
+			. '<ul data-riff-more="{&quot;url&quot;:&quot;https://elsewhere.example/&quot;}"><li data-riff-track="{}">One</li></ul>';
+		// As WordPress keeps it for someone who may not write any markup they like.
+		$kept = wp_unslash( wp_filter_post_kses( wp_slash( $written ) ) );
+		$this->assertStringContainsString( 'id="riff-data"', $kept, 'WordPress keeps an id' );
+		$this->assertStringContainsString( 'data-riff-more', $kept, 'and a data attribute' );
+
+		$block = sprintf( '<!-- wp:audio {"id":%d} --><figure class="wp-block-audio" data-riff-track="{}"><audio controls src="%s"></audio></figure><!-- /wp:audio -->', $id, wp_get_attachment_url( $id ) );
+		foreach ( array( $kept . $block, '<!-- wp:html -->' . $kept . '<!-- /wp:html --><!-- wp:group --><div class="wp-block-group">' . $kept . $block . '</div><!-- /wp:group -->' ) as $content ) {
+			wp_update_post(
+				array(
+					'ID'           => $post,
+					'post_content' => wp_slash( $content ),
+				)
+			);
+			$html   = $this->render( $post );
+			$tracks = $this->tracks( $html );
+
+			$this->assertCount( 1, $tracks, 'the one track is the block’s' );
+			$this->assertSame( (string) $id, $tracks[0]['id'] );
+			$this->assertSame( 1, preg_match_all( '/data-riff/i', $html ), 'and no other mark is left' );
+			$this->assertStringNotContainsString( 'id="riff', $html );
+			$this->assertStringContainsString( 'Not a track', $html, 'the markup itself stays' );
+		}
+	}
+
 	/**
 	 * The saved markup of a playlist block (WordPress 7.1): the track blocks are dynamic, so they
 	 * save as self-closing comments inside the figure's list.
