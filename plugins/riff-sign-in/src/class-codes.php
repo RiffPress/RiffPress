@@ -86,9 +86,16 @@ final class Codes {
 	public const QUERY = 'riff-sign-in';
 
 	/**
-	 * The object cache group the counts are kept in, on a site with a persistent cache.
+	 * The object cache group the counts are kept in, on a site with a persistent cache: a global
+	 * one on a network, as its users are.
 	 */
-	private const GROUP = 'riff_signin';
+	public const GROUP = 'riff_signin';
+
+	/**
+	 * The user meta that keeps a hash of the address an account last showed was its own: the one it
+	 * was made with, the one a code to it came back from, or one core's mailed confirmation set.
+	 */
+	public const PROVEN = 'riff_sign_in_proven';
 
 	/**
 	 * The cookie that marks the browser a code was asked from, so the link signs it straight in.
@@ -205,14 +212,22 @@ final class Codes {
 		delete_transient( $key );
 		self::uncount( $tries );
 		$user = $kept['user'] ? get_user_by( 'id', (int) $kept['user'] ) : false;
+		// The account the code was made for, only while it still has the address the code went to.
+		if ( $kept['user'] && ( ! $user instanceof WP_User || strtolower( $user->user_email ) !== strtolower( (string) $kept['email'] ) ) ) {
+			return new WP_Error( 'riff_sign_in_expired', __( 'That code has expired. Ask for a new one.', 'riff-sign-in' ) );
+		}
 		if ( ! $user instanceof WP_User ) {
 			$user = self::make( (string) $kept['email'] );
 		}
 		if ( is_wp_error( $user ) ) {
 			return $user;
 		}
-		Sign_In::sign_in( $user );
-		return $user;
+		if ( ! self::proven( $user ) ) {
+			self::reclaim( $user );
+		}
+		self::prove( $user->ID );
+		$signed = Sign_In::sign_in( $user );
+		return is_wp_error( $signed ) ? $signed : $user;
 	}
 
 	/**
@@ -333,6 +348,109 @@ final class Codes {
 	}
 
 	/**
+	 * A hash of an address, as the proof of it is kept.
+	 *
+	 * @param string $email The address.
+	 * @return string
+	 */
+	private static function seal( string $email ): string {
+		return hash( 'sha256', strtolower( trim( $email ) ) );
+	}
+
+	/**
+	 * Keeps a user's address now as the one they last showed was their own. On `user_register`, so
+	 * an account's first address is the one it was made with, whoever made it.
+	 *
+	 * @param int $user_id The user.
+	 */
+	public static function prove( $user_id ): void {
+		$user = get_userdata( (int) $user_id );
+		if ( $user instanceof WP_User ) {
+			update_user_meta( $user->ID, self::PROVEN, self::seal( $user->user_email ) );
+		}
+	}
+
+	/**
+	 * Whether an account still has the address it last showed was its own.
+	 *
+	 * Core's REST API takes `/wp/v2/users/me { email }` with no mail to the new address, so someone
+	 * could sign up with their own address, change it to another person's, and wait for that person
+	 * to sign in by code to an account already holding their passkey, password and session. Their
+	 * address is then not the one kept here, however it was changed, on whichever site of a network.
+	 * An account from before Riff Sign In kept any has nothing to go by, and counts as its own.
+	 *
+	 * @param WP_User $user The user.
+	 * @return bool
+	 */
+	public static function proven( WP_User $user ): bool {
+		$seal = (string) get_user_meta( $user->ID, self::PROVEN, true );
+		return '' === $seal || hash_equals( $seal, self::seal( $user->user_email ) );
+	}
+
+	/**
+	 * Keeps a changed address as proven when someone else who may edit the account set it, or when
+	 * the change is core's own confirmation, the link in the mail to the new address coming back.
+	 * The address core keeps while a change is only asked for proves nothing until then. On
+	 * `profile_update`.
+	 *
+	 * @param int           $user_id The user.
+	 * @param WP_User|mixed $old     The user as they were.
+	 */
+	public static function changed( $user_id, $old ): void {
+		$user = get_userdata( (int) $user_id );
+		if ( ! $user instanceof WP_User || ! $old instanceof WP_User || strtolower( $user->user_email ) === strtolower( $old->user_email ) ) {
+			return;
+		}
+		// An account from before keeps the address it had as its own, so this change is judged too.
+		if ( '' === (string) get_user_meta( $user->ID, self::PROVEN, true ) ) {
+			update_user_meta( $user->ID, self::PROVEN, self::seal( $old->user_email ) );
+		}
+		$asked = get_user_meta( $user->ID, '_new_email', true );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- core's confirmation link carries a hash, not a nonce, checked here as core checks it.
+		$link      = isset( $_GET['newuseremail'] ) ? sanitize_text_field( wp_unslash( $_GET['newuseremail'] ) ) : '';
+		$confirmed = '' !== $link && is_array( $asked ) && hash_equals( (string) ( $asked['hash'] ?? '' ), $link ) && strtolower( trim( (string) ( $asked['newemail'] ?? '' ) ) ) === strtolower( $user->user_email );
+		if ( $confirmed || get_current_user_id() !== $user->ID ) {
+			self::prove( $user->ID );
+		}
+	}
+
+	/**
+	 * Gives an account to whoever just proved its address, when the account had taken that address
+	 * on without proof: every other way in made before goes, its passkeys, sessions, application
+	 * passwords, password and any change of address still waiting for its link, so whoever changed
+	 * it has none left.
+	 *
+	 * @param WP_User $user     The user.
+	 * @param bool    $password Whether to replace the password too: not when it was just reset.
+	 */
+	private static function reclaim( WP_User $user, bool $password = true ): void {
+		Passkeys::clear( $user->ID );
+		\WP_Application_Passwords::delete_all_application_passwords( $user->ID );
+		delete_user_meta( $user->ID, '_new_email' );
+		if ( $password ) {
+			wp_set_password( wp_generate_password( 32, true, true ), $user->ID );
+		}
+		\WP_Session_Tokens::get_instance( $user->ID )->destroy_all();
+	}
+
+	/**
+	 * A password reset proves the address too, since its link went there: on an account that took
+	 * its address on without proof, it ends every other way in, as a code does. On
+	 * `after_password_reset`.
+	 *
+	 * @param WP_User|mixed $user The user.
+	 */
+	public static function reset( $user ): void {
+		if ( ! $user instanceof WP_User ) {
+			return;
+		}
+		if ( ! self::proven( $user ) ) {
+			self::reclaim( $user, false );
+		}
+		self::prove( $user->ID );
+	}
+
+	/**
 	 * A token's transient, or false.
 	 *
 	 * @param string $token The token.
@@ -360,6 +478,21 @@ final class Codes {
 		while ( username_exists( $login ) ) {
 			++$n;
 			$login = $base . $n;
+		}
+		// The checks core's own sign-up form makes, so a site's CAPTCHA or spam filter, and a
+		// network's banned and limited domains, hold here too.
+		$errors = new WP_Error();
+		if ( is_multisite() ) {
+			foreach ( wpmu_validate_user_signup( $login, $email )['errors']->get_error_messages( 'user_email' ) as $message ) {
+				$errors->add( 'user_email', $message );
+			}
+		}
+		/** This action is documented in wp-includes/user.php */
+		do_action( 'register_post', $login, $email, $errors ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's own, fired as core fires it.
+		/** This filter is documented in wp-includes/user.php */
+		$errors = apply_filters( 'registration_errors', $errors, $login, $email ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's own, applied as core applies it.
+		if ( is_wp_error( $errors ) && $errors->has_errors() ) {
+			return new WP_Error( 'riff_sign_in_registration', wp_strip_all_tags( $errors->get_error_message() ), array( 'status' => 403 ) );
 		}
 		$id = wp_insert_user(
 			array(
@@ -615,8 +748,8 @@ final class Codes {
 	private static function count( string $name, int $ttl ): int {
 		if ( wp_using_ext_object_cache() ) {
 			for ( $i = 0; $i < 2; $i++ ) {
-				wp_cache_add( $name, 0, self::GROUP, $ttl );
-				$count = wp_cache_incr( $name, 1, self::GROUP );
+				wp_cache_add( self::key( $name ), 0, self::GROUP, $ttl );
+				$count = wp_cache_incr( self::key( $name ), 1, self::GROUP );
 				if ( false !== $count ) {
 					return (int) $count;
 				}
@@ -624,6 +757,7 @@ final class Codes {
 			return PHP_INT_MAX;
 		}
 		global $wpdb;
+		$table   = self::table( $name );
 		$value   = '_transient_' . $name;
 		$timeout = '_transient_timeout_' . $name;
 		$now     = time();
@@ -632,7 +766,9 @@ final class Codes {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the count must be read and written by MySQL in one step, which the options API can't.
 		$wpdb->query(
 			$wpdb->prepare(
-				"UPDATE {$wpdb->options} AS v INNER JOIN {$wpdb->options} AS t ON t.option_name = %s SET v.option_value = '0', t.option_value = %s WHERE v.option_name = %s AND CAST( t.option_value AS UNSIGNED ) < %d",
+				"UPDATE %i AS v INNER JOIN %i AS t ON t.option_name = %s SET v.option_value = '0', t.option_value = %s WHERE v.option_name = %s AND CAST( t.option_value AS UNSIGNED ) < %d",
+				$table,
+				$table,
 				$timeout,
 				(string) ( $now + $ttl ),
 				$value,
@@ -642,7 +778,8 @@ final class Codes {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->query(
 			$wpdb->prepare(
-				"INSERT INTO {$wpdb->options} ( option_name, option_value, autoload ) VALUES ( %s, %s, 'off' ) ON DUPLICATE KEY UPDATE option_name = option_name",
+				"INSERT INTO %i ( option_name, option_value, autoload ) VALUES ( %s, %s, 'off' ) ON DUPLICATE KEY UPDATE option_name = option_name",
+				$table,
 				$timeout,
 				(string) ( $now + $ttl )
 			)
@@ -650,14 +787,15 @@ final class Codes {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->query(
 			$wpdb->prepare(
-				"INSERT INTO {$wpdb->options} ( option_name, option_value, autoload ) VALUES ( %s, '1', 'off' ) ON DUPLICATE KEY UPDATE option_value = option_value + 1",
+				"INSERT INTO %i ( option_name, option_value, autoload ) VALUES ( %s, '1', 'off' ) ON DUPLICATE KEY UPDATE option_value = option_value + 1",
+				$table,
 				$value
 			)
 		);
 		// Read after this request's own step, so it is at least this request's count: another
 		// request's step in between only makes it higher, never lower, and never lets one more in.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$count = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $value ) );
+		$count = $wpdb->get_var( $wpdb->prepare( 'SELECT option_value FROM %i WHERE option_name = %s', $table, $value ) );
 		return null === $count ? PHP_INT_MAX : (int) $count;
 	}
 
@@ -669,13 +807,16 @@ final class Codes {
 	 */
 	private static function counted( string $name ): int {
 		if ( wp_using_ext_object_cache() ) {
-			return (int) wp_cache_get( $name, self::GROUP );
+			return (int) wp_cache_get( self::key( $name ), self::GROUP );
 		}
 		global $wpdb;
+		$table = self::table( $name );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		return (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT v.option_value FROM {$wpdb->options} AS v INNER JOIN {$wpdb->options} AS t ON t.option_name = %s WHERE v.option_name = %s AND CAST( t.option_value AS UNSIGNED ) >= %d",
+				'SELECT v.option_value FROM %i AS v INNER JOIN %i AS t ON t.option_name = %s WHERE v.option_name = %s AND CAST( t.option_value AS UNSIGNED ) >= %d',
+				$table,
+				$table,
 				'_transient_timeout_' . $name,
 				'_transient_' . $name,
 				time()
@@ -690,12 +831,13 @@ final class Codes {
 	 */
 	private static function discount( string $name ): void {
 		if ( wp_using_ext_object_cache() ) {
-			wp_cache_decr( $name, 1, self::GROUP );
+			wp_cache_decr( self::key( $name ), 1, self::GROUP );
 			return;
 		}
 		global $wpdb;
+		$table = self::table( $name );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- as count(), in one step.
-		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = GREATEST( CAST( option_value AS SIGNED ) - 1, 0 ) WHERE option_name = %s", '_transient_' . $name ) );
+		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET option_value = GREATEST( CAST( option_value AS SIGNED ) - 1, 0 ) WHERE option_name = %s', $table, '_transient_' . $name ) );
 	}
 
 	/**
@@ -705,12 +847,50 @@ final class Codes {
 	 */
 	private static function uncount( string $name ): void {
 		if ( wp_using_ext_object_cache() ) {
-			wp_cache_delete( $name, self::GROUP );
+			wp_cache_delete( self::key( $name ), self::GROUP );
 			return;
 		}
 		global $wpdb;
+		$table = self::table( $name );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name IN ( %s, %s )", '_transient_' . $name, '_transient_timeout_' . $name ) );
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name IN ( %s, %s )', $table, '_transient_' . $name, '_transient_timeout_' . $name ) );
+	}
+
+	/**
+	 * The options table a count is kept in when there is no persistent cache: the site's own, or
+	 * for a count the network shares the main site's, since an address is one user across every
+	 * site and its allowance has to be one too. The network's own sitemeta table has no unique key
+	 * to count in one step on.
+	 *
+	 * @param string $name What is counted.
+	 * @return string
+	 */
+	private static function table( string $name ): string {
+		global $wpdb;
+		return self::shared( $name ) ? $wpdb->get_blog_prefix( get_main_site_id() ) . 'options' : $wpdb->options;
+	}
+
+	/**
+	 * Whether a count is the network's rather than the site's: on a network, everything counted
+	 * for an address or a code is, and only the limits per network address stay each site's own,
+	 * so visitors sharing a connection on one site don't use up another site's allowance.
+	 *
+	 * @param string $name What is counted.
+	 * @return bool
+	 */
+	private static function shared( string $name ): bool {
+		return is_multisite() && ! str_contains( $name, '_ip_' );
+	}
+
+	/**
+	 * What a count is kept under in the object cache, whose group is global on a network: with the
+	 * site's ID first, for a count that is the site's own.
+	 *
+	 * @param string $name What is counted.
+	 * @return string
+	 */
+	private static function key( string $name ): string {
+		return is_multisite() && ! self::shared( $name ) ? get_current_blog_id() . ':' . $name : $name;
 	}
 
 	/**

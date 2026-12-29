@@ -8,9 +8,12 @@
 			"riff_signin_"
 		],
 		"meta": [
-			"riff_passkey"
+			"riff_passkey",
+			"riff_sign_in_"
 		],
-		"shared": {},
+		"shared": {
+			"_new_email": "Core's change of address waiting for its mailed link. Deleted when a code or a password reset takes back an account that took on another address without proof, so a link asked for before can't move the address away again."
+		},
 		"keep": {}
 	},
 	"rest": {

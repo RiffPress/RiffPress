@@ -50,15 +50,42 @@ final class Sign_In {
 		add_action( 'admin_init', array( self::class, 'privacy_policy' ) );
 		add_filter( 'site_status_tests', array( self::class, 'tests' ) );
 		add_action( 'show_user_profile', array( self::class, 'profile' ) );
+		add_action( 'user_register', array( Codes::class, 'prove' ) );
+		add_action( 'profile_update', array( Codes::class, 'changed' ), 10, 2 );
+		add_action( 'after_password_reset', array( Codes::class, 'reset' ) );
+		wp_cache_add_global_groups( array( Codes::GROUP ) );
 	}
 
 	/**
 	 * Signs a user in: the cookie every WordPress sign-in sets, remembered, and the action every
 	 * sign-in fires, so Riff joins the browser's likes and plays to the account on the next load.
 	 *
+	 * The code or the passkey stands in for the password, and everything else a password sign-in
+	 * answers to is asked first: the `authenticate` filters, where a network refuses its spam users
+	 * and a plugin its locked-out ones or those who must use a second factor, and
+	 * `wp_authenticate_user`. Either may refuse, with no password to look at; a refusal is a failed
+	 * login, as core counts one.
+	 *
 	 * @param WP_User $user The user.
+	 * @return true|WP_Error
 	 */
-	public static function sign_in( WP_User $user ): void {
+	public static function sign_in( WP_User $user ) {
+		/** This filter is documented in wp-includes/pluggable.php */
+		$checked = apply_filters( 'authenticate', $user, $user->user_login, '' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's own, applied as core applies it.
+		if ( $checked instanceof WP_User && $checked->ID === $user->ID ) {
+			/** This filter is documented in wp-includes/user.php */
+			$checked = apply_filters( 'wp_authenticate_user', $checked, '' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's own, applied as core applies it.
+		}
+		if ( ! $checked instanceof WP_User || $checked->ID !== $user->ID ) {
+			// Core's messages carry their own markup, "<strong>Error:</strong>"; the sheet and the
+			// page that refuses show plain text.
+			$error = is_wp_error( $checked )
+				? new WP_Error( $checked->get_error_code(), wp_strip_all_tags( $checked->get_error_message() ), array( 'status' => 403 ) )
+				: new WP_Error( 'riff_sign_in_refused', __( 'This site does not let that account sign in here.', 'riff-sign-in' ), array( 'status' => 403 ) );
+			/** This action is documented in wp-includes/user.php */
+			do_action( 'wp_login_failed', $user->user_login, is_wp_error( $checked ) ? $checked : $error ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's own action, fired as core fires it.
+			return $error;
+		}
 		wp_set_current_user( $user->ID );
 		// The cookie goes out in the headers; this request has to see it too, so the nonce the
 		// sheet is handed is made with the new session's token and not an empty one.
@@ -71,6 +98,7 @@ final class Sign_In {
 		wp_set_auth_cookie( $user->ID, true );
 		/** This action is documented in wp-includes/user.php */
 		do_action( 'wp_login', $user->user_login, $user ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's own action, fired as core fires it.
+		return true;
 	}
 
 	/**
@@ -443,10 +471,7 @@ final class Sign_In {
 		$user    = get_user_by( 'email', (string) $email );
 		$removed = false;
 		if ( $user ) {
-			$removed = (bool) Passkeys::all( $user->ID );
-			delete_user_meta( $user->ID, Passkeys::META );
-			delete_user_meta( $user->ID, Passkeys::ID_META );
-			delete_user_meta( $user->ID, Passkeys::HANDLE_META );
+			$removed = Passkeys::clear( $user->ID );
 		}
 		return array(
 			'items_removed'  => $removed,
