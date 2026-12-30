@@ -2,10 +2,10 @@
 Contributors: joefusco
 Tags: passkeys, login, passwordless, music, player
 Requires at least: 7.1
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
 Requires Plugins: riff
-Stable tag: 0.8.0
+Stable tag: 0.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -30,6 +30,9 @@ Admins and editors keep signing in as they always have; this is for listeners.
 
 == Changelog ==
 
+= 0.8.1 =
+* Fixed: a code or a password reset proves its address before it opens an account that took that address on without proof, every sign-in answers to the site's login and registration checks, and a network counts an address's codes once.
+
 = 0.8.0 =
 * Everyone sees the deck from one low chair, the page's flat deck is never painted, and the arm moves as a turntable's does.
 
@@ -41,8 +44,5 @@ Admins and editors keep signing in as they always have; this is for listeners.
 
 = 0.7.0 =
 * A host may keep passkeys across subdomains by setting a parent domain as the relying party ID, through riff_sign_in_rp_id.
-
-= 0.6.1 =
-* Fixed: signing in takes JSON from the site's own pages, the email link names its account, and nothing answers differently for a member.
 
 Every release, with the full list of changes, is on [GitHub](https://github.com/RiffPress/RiffPress/releases).
