@@ -45,7 +45,8 @@ const path = require( 'node:path' );
 const { execFileSync } = require( 'node:child_process' );
 
 const ROOT = path.resolve( __dirname, '..', '..' );
-const SITE = path.join( ROOT, 'site' );
+// The pictures' own folder in the site, apart from its pages.
+const SITE = path.join( ROOT, 'site', 'images' );
 const FIXTURES = path.join( ROOT, 'packages', 'fixtures' );
 const BASE = ( process.env.RIFF_SHOTS_URL || 'http://localhost:8890' ).replace( /\/$/, '' );
 const POST = process.env.RIFF_SHOTS_POST || '/compositions/';

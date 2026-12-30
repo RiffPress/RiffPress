@@ -87,12 +87,12 @@ test( 'a link to a file, a heading or a hook that is not there fails the check',
 } );
 
 test( 'a picture on a line of its own is one of the site\'s, with its AVIFs, and one site/ lacks fails the check', () => {
-	const ok = doc( '# Doc\n\nWords.\n![The editor](../../site/guide-post.png)\n\n![A phone](../../site/phone-post.png)\n', 'docs' );
+	const ok = doc( '# Doc\n\nWords.\n![The editor](../../site/images/guide-post.png)\n\n![A phone](../../site/images/phone-post.png)\n', 'docs' );
 	const { pages, problems } = build( [ ok ] );
 	assert.deepEqual( problems, [] );
 	const html = [ ...pages.values() ][ 0 ];
-	assert.match( html, /<p>Words\.<\/p>\n<figure><picture><source type="image\/avif" srcset="\.\.\/\.\.\/guide-post\.avif 2880w, \.\.\/\.\.\/guide-post-1440\.avif 1440w" [^>]*><img class="desk" src="\.\.\/\.\.\/guide-post\.png" width="2880" height="1800" alt="The editor"/ );
-	assert.match( html, /<figure><span class="device"><picture><source type="image\/avif" srcset="\.\.\/\.\.\/phone-post\.avif 780w" sizes="300px"><img src="\.\.\/\.\.\/phone-post\.png"/ );
+	assert.match( html, /<p>Words\.<\/p>\n<figure><picture><source type="image\/avif" srcset="\.\.\/\.\.\/images\/guide-post\.avif 2880w, \.\.\/\.\.\/images\/guide-post-1440\.avif 1440w" [^>]*><img class="desk" src="\.\.\/\.\.\/images\/guide-post\.png" width="2880" height="1800" alt="The editor"/ );
+	assert.match( html, /<figure><span class="device"><picture><source type="image\/avif" srcset="\.\.\/\.\.\/images\/phone-post\.avif 780w" sizes="300px"><img src="\.\.\/\.\.\/images\/phone-post\.png"/ );
 
 	const found = build( [ doc( '# Doc\n\n![Gone](../../site/nope.png)\n\n![Not the site\'s](../../README.md)\n', 'docs' ) ] ).problems.join( '\n' );
 	assert.match( found, /shows \.\.\/\.\.\/site\/nope\.png, which isn't a picture in site\// );

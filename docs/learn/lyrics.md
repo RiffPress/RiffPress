@@ -18,9 +18,9 @@ The field takes plain text, kept line for line, or timed lyrics in LRC, with a `
 
 A track with lyrics gets a Lyrics button in the player bar on a wide screen, and a Lyrics chip in Now Playing on a phone.
 
-![Now Playing on a wide screen with Lyrics open beside the turntable: the line being sung stands out from the verse around it](../../site/desktop-lyrics.png)
+![Now Playing on a wide screen with Lyrics open beside the turntable: the line being sung stands out from the verse around it](../../site/images/desktop-lyrics.png)
 
-![Now Playing on a phone with its Lyrics chip open, the line being sung standing out](../../site/phone-lyrics.png)
+![Now Playing on a phone with its Lyrics chip open, the line being sung standing out](../../site/images/phone-lyrics.png)
 
 Only tracks with lyrics show the button, and only to visitors who may read the track.
 

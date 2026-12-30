@@ -10,7 +10,7 @@ Every Listen page is also an app. Add `app/` to its address, for example `/liste
 
 Firefox has no way to install a site, so it shows no row. Once the app is installed, or the row is closed with Not now, it stays away.
 
-![Now Playing on a wide screen in the app: the album's sleeve beside the turntable with its record, and the bar along the bottom](../../site/desktop-now-playing.png)
+![Now Playing on a wide screen in the app: the album's sleeve beside the turntable with its record, and the bar along the bottom](../../site/images/desktop-now-playing.png)
 
 The installed app is named after your site, with your Site Icon as its icon. Set both under Settings, then General: Site Title and Site Icon. Without an icon, it wears Riff's.
 

@@ -16,7 +16,7 @@ WordPress reads the title, artist, album, year and cover from the tags inside ea
 
 If a file has no tags, or the wrong ones, go to Media, then Library, click the file and fix them there. Riff files it again as soon as you save.
 
-![The attachment details for an audio file: Title, Artist and Album fields filled in from the file, then Riff's Artwork and Video version fields](../../site/guide-artwork.png)
+![The attachment details for an audio file: Title, Artist and Album fields filled in from the file, then Riff's Artwork and Video version fields](../../site/images/guide-artwork.png)
 
 ## Riff's fields
 
