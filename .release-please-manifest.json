@@ -2,7 +2,7 @@
 	"plugins/riff": "6.21.2",
 	"plugins/riff-lyrics": "1.10.0",
 	"packages/wp-api-coverage": "0.2.0",
-	"plugins/riff-sign-in": "0.8.0",
+	"plugins/riff-sign-in": "0.8.1",
 	"plugins/riff-chords": "0.8.0",
 	"plugins/riff-sing": "0.9.0",
 	"plugins/riff-chimera": "0.5.0"

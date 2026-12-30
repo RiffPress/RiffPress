@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/RiffPress/RiffPress/compare/riff-sign-in-v0.8.0...riff-sign-in-v0.8.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **sign-in:** a code or a password reset proves its address before it opens an account that took that address on without proof, every sign-in answers to the site's login and registration checks, and a network counts an address's codes once ([#1189](https://github.com/RiffPress/RiffPress/issues/1189)) ([d418668](https://github.com/RiffPress/RiffPress/commit/d4186680f535f3b6542a56671bcb52fae966e8bd))
+
 ## [0.8.0](https://github.com/RiffPress/RiffPress/compare/riff-sign-in-v0.7.2...riff-sign-in-v0.8.0) (2026-11-15)
 
 
