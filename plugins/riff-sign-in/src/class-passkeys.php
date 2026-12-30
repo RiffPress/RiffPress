@@ -272,6 +272,20 @@ final class Passkeys {
 	}
 
 	/**
+	 * Takes all of a user's passkeys away, with their handle, so none made before opens the account.
+	 *
+	 * @param int $user_id User ID.
+	 * @return bool Whether there were any.
+	 */
+	public static function clear( int $user_id ): bool {
+		$had = (bool) self::all( $user_id );
+		delete_user_meta( $user_id, self::META );
+		delete_user_meta( $user_id, self::ID_META );
+		delete_user_meta( $user_id, self::HANDLE_META );
+		return $had;
+	}
+
+	/**
 	 * The options the browser needs to sign in with a passkey: a fresh challenge under a session
 	 * the browser hands back with the answer, and the site as the relying party. No passkeys are
 	 * named, whatever address was typed, so the answer says nothing about who has one: any passkey

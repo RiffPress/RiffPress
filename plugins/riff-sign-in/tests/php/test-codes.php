@@ -6,6 +6,7 @@
  */
 
 use Riff\SignIn\Codes;
+use Riff\SignIn\Passkeys;
 use Riff\SignIn\Sign_In;
 
 /**
@@ -257,7 +258,7 @@ class Test_Riff_Sign_In_Codes extends Riff_TestCase {
 
 	public function tear_down(): void {
 		$this->environment( null );
-		unset( $_GET[ Codes::QUERY ], $_POST[ Codes::QUERY ], $_COOKIE[ Codes::COOKIE ], $_SERVER['HTTP_SEC_FETCH_SITE'], $_SERVER['HTTP_ORIGIN'], $_SERVER['HTTP_REFERER'] );
+		unset( $_GET['newuseremail'], $_GET[ Codes::QUERY ], $_POST[ Codes::QUERY ], $_COOKIE[ Codes::COOKIE ], $_SERVER['HTTP_SEC_FETCH_SITE'], $_SERVER['HTTP_ORIGIN'], $_SERVER['HTTP_REFERER'] );
 		parent::tear_down();
 	}
 
@@ -587,5 +588,260 @@ class Test_Riff_Sign_In_Codes extends Riff_TestCase {
 		$this->assertSame( 'recommended', Sign_In::health()['status'] );
 		add_filter( 'pre_wp_mail', '__return_null' );
 		$this->assertSame( 'good', Sign_In::health()['status'] );
+	}
+
+	/**
+	 * A user with a passkey, a session, an application password and a password of their own: every
+	 * way into an account but a code.
+	 *
+	 * @param int $user The user.
+	 * @return array [ session token, application password's uuid ].
+	 */
+	private function ways_in( int $user ): array {
+		update_user_meta(
+			$user,
+			Passkeys::META,
+			array(
+				array(
+					'id'      => 'phone',
+					'key'     => 'pem',
+					'name'    => 'Phone',
+					'created' => time(),
+				),
+			)
+		);
+		add_user_meta( $user, Passkeys::ID_META, 'phone' );
+		wp_set_password( 'known password', $user );
+		$session = WP_Session_Tokens::get_instance( $user )->create( time() + DAY_IN_SECONDS );
+		add_filter( 'wp_is_application_passwords_available', '__return_true' );
+		[ , $item ] = WP_Application_Passwords::create_new_application_password( $user, array( 'name' => 'App' ) );
+		return array( $session, $item['uuid'] );
+	}
+
+	/**
+	 * Changes the signed-in user's own email over core's REST API, which takes it with no mail to
+	 * the new address.
+	 *
+	 * @param string $email The new address.
+	 */
+	private function change_own_email( string $email ): void {
+		$request = new WP_REST_Request( 'PUT', '/wp/v2/users/me' );
+		$request->set_param( 'email', $email );
+		$this->assertSame( 200, rest_do_request( $request )->get_status() );
+	}
+
+	public function test_an_address_taken_on_without_proof_is_proven_by_its_first_code_which_ends_every_other_way_in(): void {
+		$this->registration( true );
+		$account = self::factory()->user->create( array( 'user_email' => 'taker@example.com', 'role' => 'subscriber' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		wp_set_current_user( $account );
+		[ $session, $app ] = $this->ways_in( $account );
+		// A change asked for on the profile screen, as core keeps it until its link comes back.
+		update_user_meta( $account, '_new_email', array( 'hash' => 'asked', 'newemail' => 'owner@example.com' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$this->change_own_email( 'owner@example.com' );
+		// The other order too: a passkey saved after the change, by the session that made it.
+		update_user_meta(
+			$account,
+			Passkeys::META,
+			array_merge(
+				Passkeys::all( $account ),
+				array(
+					array(
+						'id'      => 'laptop',
+						'key'     => 'pem',
+						'name'    => 'Laptop',
+						'created' => time(),
+					),
+				)
+			)
+		);
+		wp_set_current_user( 0 );
+
+		$sent = Codes::request( 'owner@example.com' );
+		$user = Codes::verify( $sent['token'], $this->sent[0][1] );
+		$this->assertSame( $account, $user->ID, 'the address\'s owner has the account now' );
+		$this->assertSame( array(), Passkeys::all( $account ), 'no passkey saved before the address was proven still opens it' );
+		$this->assertNull( WP_Session_Tokens::get_instance( $account )->get( $session ), 'nor any session from before' );
+		$this->assertNull( WP_Application_Passwords::get_user_application_password( $account, $app ), 'nor an application password' );
+		$this->assertFalse( wp_check_password( 'known password', get_userdata( $account )->user_pass, $account ), 'nor the password' );
+		$this->assertSame( '', get_user_meta( $account, '_new_email', true ), 'nor a change of address still waiting for its link' );
+		$this->assertSame( $account, get_current_user_id() );
+
+		// Proven once, the address keeps the account's ways in from then on.
+		$session = WP_Session_Tokens::get_instance( $account )->create( time() + DAY_IN_SECONDS );
+		wp_set_current_user( 0 );
+		$again = Codes::request( 'owner@example.com' );
+		Codes::verify( $again['token'], $this->sent[1][1] );
+		$this->assertIsArray( WP_Session_Tokens::get_instance( $account )->get( $session ) );
+	}
+
+	public function test_an_address_proven_by_core_or_set_by_someone_who_may_keeps_the_accounts_ways_in(): void {
+		$account     = self::factory()->user->create( array( 'user_email' => 'mover@example.com' ) );
+		[ $session ] = $this->ways_in( $account );
+
+		// Core's own change from the profile screen, as the link in its mail to the new address
+		// comes back (wp-admin/user-edit.php).
+		wp_set_current_user( $account );
+		update_user_meta( $account, '_new_email', array( 'hash' => 'h4sh', 'newemail' => 'moved@example.com' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$_GET['newuseremail'] = 'h4sh';
+		wp_update_user( array( 'ID' => $account, 'user_email' => 'moved@example.com' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		delete_user_meta( $account, '_new_email' );
+		unset( $_GET['newuseremail'] );
+		wp_set_current_user( 0 );
+		$sent = Codes::request( 'moved@example.com' );
+		$this->assertSame( $account, Codes::verify( $sent['token'], $this->sent[0][1] )->ID );
+		$this->assertCount( 1, Passkeys::all( $account ) );
+		$this->assertIsArray( WP_Session_Tokens::get_instance( $account )->get( $session ) );
+
+		// An administrator's.
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		wp_update_user( array( 'ID' => $account, 'user_email' => 'set@example.com' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		wp_set_current_user( 0 );
+		$sent = Codes::request( 'set@example.com' );
+		$this->assertSame( $account, Codes::verify( $sent['token'], $this->sent[1][1] )->ID );
+		$this->assertCount( 1, Passkeys::all( $account ) );
+		$this->assertIsArray( WP_Session_Tokens::get_instance( $account )->get( $session ) );
+	}
+
+	public function test_a_change_only_asked_for_or_made_where_nothing_was_listening_proves_nothing(): void {
+		foreach ( array( 'asked', 'unheard' ) as $i => $how ) {
+			$account = self::factory()->user->create( array( 'user_email' => "$how@example.com" ) );
+			$this->ways_in( $account );
+			wp_set_current_user( $account );
+			if ( 'asked' === $how ) {
+				// The profile screen keeps what was asked for before its mail is answered, and the
+				// address then changed over REST: what was asked for is no proof.
+				update_user_meta( $account, '_new_email', array( 'hash' => 'h4sh', 'newemail' => "$how-taken@example.com" ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+				$this->change_own_email( "$how-taken@example.com" );
+			} else {
+				// A site of the network without Riff Sign In, which hears nothing of the change.
+				remove_action( 'profile_update', array( Codes::class, 'changed' ) );
+				wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+				wp_update_user( array( 'ID' => $account, 'user_email' => "$how-taken@example.com" ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+				add_action( 'profile_update', array( Codes::class, 'changed' ), 10, 2 );
+			}
+			wp_set_current_user( 0 );
+			$sent = Codes::request( "$how-taken@example.com" );
+			$this->assertSame( $account, Codes::verify( $sent['token'], $this->sent[ $i ][1] )->ID, $how );
+			$this->assertSame( array(), Passkeys::all( $account ), $how );
+			wp_set_current_user( 0 );
+		}
+	}
+
+	public function test_an_account_from_before_keeps_its_ways_in_and_is_proven_from_its_first_code(): void {
+		$account     = self::factory()->user->create( array( 'user_email' => 'older@example.com' ) );
+		[ $session ] = $this->ways_in( $account );
+		delete_user_meta( $account, Codes::PROVEN );
+		$sent = Codes::request( 'older@example.com' );
+		Codes::verify( $sent['token'], $this->sent[0][1] );
+		$this->assertCount( 1, Passkeys::all( $account ) );
+		$this->assertIsArray( WP_Session_Tokens::get_instance( $account )->get( $session ) );
+		$this->assertNotSame( '', get_user_meta( $account, Codes::PROVEN, true ) );
+
+		// And one that takes on another address itself is judged by the address it had.
+		$taker = self::factory()->user->create( array( 'user_email' => 'older-taker@example.com' ) );
+		delete_user_meta( $taker, Codes::PROVEN );
+		wp_set_current_user( $taker );
+		$this->ways_in( $taker );
+		$this->change_own_email( 'older-owner@example.com' );
+		wp_set_current_user( 0 );
+		$sent = Codes::request( 'older-owner@example.com' );
+		$this->assertSame( $taker, Codes::verify( $sent['token'], $this->sent[1][1] )->ID );
+		$this->assertSame( array(), Passkeys::all( $taker ) );
+	}
+
+	public function test_a_password_reset_to_an_address_taken_on_without_proof_ends_every_other_way_in(): void {
+		$account = self::factory()->user->create( array( 'user_email' => 'resetter@example.com' ) );
+		wp_set_current_user( $account );
+		[ $session ] = $this->ways_in( $account );
+		$this->change_own_email( 'reset-owner@example.com' );
+		wp_set_current_user( 0 );
+		reset_password( get_userdata( $account ), 'the owner\'s own' );
+		$this->assertSame( array(), Passkeys::all( $account ) );
+		$this->assertNull( WP_Session_Tokens::get_instance( $account )->get( $session ) );
+		$this->assertTrue( wp_check_password( 'the owner\'s own', get_userdata( $account )->user_pass, $account ), 'the password just set stays' );
+		$this->assertTrue( Codes::proven( get_userdata( $account ) ) );
+	}
+
+	public function test_a_code_opens_only_the_account_that_still_has_the_address_it_went_to(): void {
+		$account = self::factory()->user->create( array( 'user_email' => 'before@example.com' ) );
+		$sent    = Codes::request( 'before@example.com' );
+		wp_update_user( array( 'ID' => $account, 'user_email' => 'after@example.com' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$this->assertSame( 'riff_sign_in_expired', Codes::verify( $sent['token'], $this->sent[0][1] )->get_error_code() );
+		$this->assertSame( 0, get_current_user_id() );
+	}
+
+	public function test_a_sign_in_answers_to_the_sites_own_login_checks(): void {
+		$account = self::factory()->user->create( array( 'user_email' => 'checked@example.com' ) );
+		$failed  = array();
+		add_action(
+			'wp_login_failed',
+			static function ( $login ) use ( &$failed ) {
+				$failed[] = $login;
+			}
+		); // phpcs:ignore Generic.Functions.OpeningFunctionBraceKernighanRitchie.ContentAfterBrace, Squiz.Functions.MultiLineFunctionDeclaration.ContentAfterBrace
+		foreach ( array( 'authenticate', 'wp_authenticate_user' ) as $i => $hook ) {
+			$refuse  = static fn() => new WP_Error( 'second_factor', '<strong>Error:</strong> Use your second factor.' );
+			add_filter( $hook, $refuse, 50 );
+			$sent    = Codes::request( 'checked@example.com' );
+			$refused = Codes::verify( $sent['token'], $this->sent[ $i ][1] );
+			remove_filter( $hook, $refuse, 50 );
+			$this->assertWPError( $refused, $hook );
+			$this->assertSame( 'second_factor', $refused->get_error_code(), $hook );
+			$this->assertSame( 'Error: Use your second factor.', $refused->get_error_message(), 'as plain text' );
+			$this->assertSame( 0, get_current_user_id(), $hook );
+		}
+		$this->assertCount( 2, $failed, 'each refusal is a failed login, as core counts one' );
+		$sent = Codes::request( 'checked@example.com' );
+		$this->assertSame( $account, Codes::verify( $sent['token'], $this->sent[2][1] )->ID, 'and with nothing refusing, the code signs in' );
+	}
+
+	public function test_a_new_account_answers_to_the_sites_registration_checks(): void {
+		$this->registration( true );
+		$refuse = static function ( WP_Error $errors ) {
+			$errors->add( 'captcha', '<strong>Error:</strong> Prove you are a person.' );
+			return $errors;
+		};
+		add_filter( 'registration_errors', $refuse );
+		$sent    = Codes::request( 'robot@example.com' );
+		$refused = Codes::verify( $sent['token'], $this->sent[0][1] );
+		$this->assertWPError( $refused );
+		$this->assertSame( 'Error: Prove you are a person.', $refused->get_error_message() );
+		$this->assertFalse( get_user_by( 'email', 'robot@example.com' ) );
+		remove_filter( 'registration_errors', $refuse );
+
+		if ( is_multisite() ) {
+			update_site_option( 'banned_email_domains', array( 'banned.example' ) );
+			$sent = Codes::request( 'someone@banned.example' );
+			$this->assertWPError( Codes::verify( $sent['token'], $this->sent[1][1] ), 'nor from a domain the network bans' );
+			$this->assertFalse( get_user_by( 'email', 'someone@banned.example' ) );
+		}
+	}
+
+	public function test_on_a_network_an_address_has_one_allowance_of_wrong_codes_across_its_sites(): void {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'A network only.' );
+		}
+		self::factory()->user->create( array( 'user_email' => 'everywhere@example.com' ) );
+		add_filter( 'riff_sign_in_failed_codes', static fn() => 2 );
+		$first = Codes::request( 'everywhere@example.com' );
+		$wrong = '000000' === $this->sent[0][1] ? '111111' : '000000';
+		Codes::verify( $first['token'], $wrong );
+		Codes::verify( $first['token'], $wrong );
+		switch_to_blog( self::factory()->blog->create() );
+		$second = Codes::request( 'everywhere@example.com' );
+		$locked = Codes::verify( $second['token'], $this->sent[1][1] );
+		restore_current_blog();
+		$this->assertSame( 'riff_sign_in_locked', $locked->get_error_code(), 'another site on the network is no fresh allowance' );
+
+		// A network address's limit stays each site's own, for visitors who share a connection.
+		$_SERVER['REMOTE_ADDR'] = '198.51.100.7';
+		for ( $i = 0; $i < Codes::PER_IP; $i++ ) {
+			Codes::request( "shared$i@example.com" );
+		}
+		$this->assertSame( 'riff_sign_in_limit', Codes::request( 'onemore@example.com' )->get_error_code() );
+		switch_to_blog( self::factory()->blog->create() );
+		$elsewhere = Codes::request( 'onemore@example.com' );
+		restore_current_blog();
+		$this->assertIsArray( $elsewhere );
 	}
 }

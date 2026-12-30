@@ -242,8 +242,8 @@ final class Routes {
 		if ( is_wp_error( $user ) ) {
 			return self::error( $user );
 		}
-		Sign_In::sign_in( $user );
-		return self::signed_in( $user->ID );
+		$signed = Sign_In::sign_in( $user );
+		return is_wp_error( $signed ) ? self::error( $signed ) : self::signed_in( $user->ID );
 	}
 
 	/**

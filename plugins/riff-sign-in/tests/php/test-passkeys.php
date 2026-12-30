@@ -223,7 +223,24 @@ class Test_Riff_Sign_In_Passkeys extends Riff_TestCase {
 		$_SERVER['HTTP_SEC_FETCH_SITE'] = 'cross-site';
 		$this->assertSame( 403, rest_do_request( $request )->get_status(), 'nor from another site' );
 		$_SERVER['HTTP_SEC_FETCH_SITE'] = 'same-origin';
-		$response                       = rest_do_request( $request );
+		$refuse                         = static fn() => new WP_Error( 'second_factor', 'Use your second factor.' );
+		add_filter( 'authenticate', $refuse, 50 );
+		$refused                        = rest_do_request( $request );
+		remove_filter( 'authenticate', $refuse, 50 );
+		$this->assertSame( 'second_factor', $refused->get_data()['code'], 'a passkey answers to the site\'s login checks too' );
+		$this->assertSame( 403, $refused->get_status() );
+		$this->assertSame( 0, get_current_user_id() );
+		$fresh  = Passkeys::request_options();
+		$client = self::client_data( 'webauthn.get', $fresh['publicKey']['challenge'] );
+		$auth   = hash( 'sha256', Passkeys::rp_id(), true ) . "\x05" . pack( 'N', 10 );
+		openssl_sign( $auth . hash( 'sha256', Passkeys::unb64( $client ), true ), $signature, $pair, OPENSSL_ALGO_SHA256 );
+		$answer['response']['authenticatorData'] = Passkeys::b64( $auth );
+		$answer['response']['clientDataJSON']    = $client;
+		$answer['response']['signature']         = Passkeys::b64( $signature );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body_params( array() );
+		$request->set_body( wp_json_encode( array( 'session' => $fresh['session'], 'credential' => $answer ) ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$response = rest_do_request( $request );
 		unset( $_SERVER['HTTP_SEC_FETCH_SITE'] );
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertSame( $user->ID, get_current_user_id() );
