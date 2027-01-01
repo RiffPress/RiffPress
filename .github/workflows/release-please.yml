@@ -79,7 +79,7 @@ jobs:
       # GitHub holds that pull request's CI runs for approval; the sync-versions
       # job below approves them. A RELEASE_PLEASE_TOKEN secret (PAT or app
       # token) is honored if one is ever added.
-      - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         id: release
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
@@ -270,7 +270,7 @@ jobs:
           # The tagged commit, not the run's: a scheduled or manual run releases what an
           # earlier merge tagged, and the zip must rebuild from the tag (docs/verify.md).
           ref: ${{ needs.release-please.outputs.riff_tag }}
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version-file: .php-version
           coverage: none
@@ -372,7 +372,7 @@ jobs:
           # The tagged commit, not the run's: a scheduled or manual run releases what an
           # earlier merge tagged, and the zip must rebuild from the tag (docs/verify.md).
           ref: ${{ needs.release-please.outputs.lyrics_tag }}
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version-file: .php-version
           coverage: none
@@ -425,7 +425,7 @@ jobs:
           # The tagged commit, not the run's: a scheduled or manual run releases what an
           # earlier merge tagged, and the zip must rebuild from the tag (docs/verify.md).
           ref: ${{ needs.release-please.outputs.chords_tag }}
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version-file: .php-version
           coverage: none
@@ -478,7 +478,7 @@ jobs:
           # The tagged commit, not the run's: a scheduled or manual run releases what an
           # earlier merge tagged, and the zip must rebuild from the tag (docs/verify.md).
           ref: ${{ needs.release-please.outputs.sign_in_tag }}
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version-file: .php-version
           coverage: none
@@ -531,7 +531,7 @@ jobs:
           # The tagged commit, not the run's: a scheduled or manual run releases what an
           # earlier merge tagged, and the zip must rebuild from the tag (docs/verify.md).
           ref: ${{ needs.release-please.outputs.sing_tag }}
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version-file: .php-version
           coverage: none
@@ -582,7 +582,7 @@ jobs:
           # The tagged commit, not the run's: a scheduled or manual run releases what an
           # earlier merge tagged, and the zip must rebuild from the tag (docs/verify.md).
           ref: ${{ needs.release-please.outputs.chimera_tag }}
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version-file: .php-version
           coverage: none
